@@ -1,8 +1,8 @@
 # Supabase schema for the portfolio CMS
 
-This schema describes a single-owner static portfolio CMS with revisioned drafts, profile-specific project presentations, dynamically managed sections, and published-only public reads. It does **not** connect the browser frontend, import portfolio content, create an Auth user, run SQL, publish a revision, or change GitHub Pages.
+This schema describes a single-owner static portfolio CMS with revisioned drafts, profile-specific project presentations, dynamically managed sections, and published-only public reads. Running this SQL does not create an Auth user, import portfolio content, publish a revision, or deploy to GitHub Pages.
 
-The current admin still uses temporary in-memory state. Supabase integration is a later step; this document describes its target API and security boundaries.
+The public site and admin are configured to use the Supabase Project URL and publishable key. Local admin sessions still use temporary in-memory data. The hosted admin uses Supabase Auth and the database adapter after the schema and owner bootstrap are installed.
 
 ## Admin content fields represented
 
@@ -43,7 +43,7 @@ Settings are separate JSONB rows in `site_revision_settings`:
 - `revision_media`: revision-scoped links from assets to projects/certificates/custom sections/resume.
 - `portfolio_public_*` views: only the current published revision is exposed to `anon`; hidden records, project assignments, and skill assignments are excluded.
 
-The existing static public website URL is not changed by this database schema. Before the static portfolio can show Supabase content, its public renderer must query the published views and load permitted private-bucket media. The admin adapter must authenticate, load the draft, and implement create/update/delete against the tables above.
+The existing static public website URL is not changed by this database schema. The public renderer requests the published JSON views when configured; it falls back to the bundled site content when no published profile is returned. The hosted admin can authenticate and edit the draft after schema setup. The initial content import is an explicit action on the admin Overview page and does not publish the draft. Storage-backed media still needs end-to-end verification after setup.
 
 ## Authentication and RLS model
 
@@ -115,7 +115,7 @@ end;
 $bootstrap$;
 ```
 
-After this, the future authenticated admin calls `create_draft_revision(site_id)` (which returns the bootstrap draft) and imports reviewed content. Do not publish before the imported content has been checked in the website preview.
+After this, sign in at `/admin/`. On the Overview page, choose **Import to draft** to copy the current bundled portfolio content into Supabase. The import is idempotent and does not publish. Review the imported content in Website Preview before using the Publish control.
 
 ### Important if the previous draft schema was already run
 

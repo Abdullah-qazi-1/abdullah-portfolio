@@ -10,6 +10,18 @@
       return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
     });
   }
+  async function seededUuid(scope, stableId) {
+    if (!global.crypto || !global.crypto.subtle || typeof global.TextEncoder !== 'function') {
+      throw new Error('This browser cannot create stable import IDs. Open the admin over HTTPS and try again.');
+    }
+    var bytes = new TextEncoder().encode(scope + ':' + stableId);
+    var digest = new Uint8Array(await global.crypto.subtle.digest('SHA-256', bytes));
+    var uuidBytes = digest.slice(0, 16);
+    uuidBytes[6] = (uuidBytes[6] & 0x0f) | 0x50;
+    uuidBytes[8] = (uuidBytes[8] & 0x3f) | 0x80;
+    var hex = Array.from(uuidBytes).map(function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
 
   var COLLECTION_TO_KIND = {
     projects: 'project',
@@ -28,6 +40,7 @@
   function SupabasePortfolioAdapter(client, config) {
     this.client = client;
     this.config = config;
+    this.isSupabase = true;
     this.siteId = null;
     this.draftRevisionId = null;
     this.publishedRevisionId = null;
@@ -122,6 +135,83 @@
     this.singletons = draftData.singletons;
     this.publishedSnapshot = this.publishedRevisionId ? await this._loadRevision(this.publishedRevisionId) : clone(draftData);
     this.dirty = false;
+  };
+
+  SupabasePortfolioAdapter.prototype.importInitialContent = async function (snapshot) {
+    if (!this.siteId || !this.draftRevisionId) throw new Error('The Supabase draft is not ready.');
+    if (!snapshot || !snapshot.collections || !snapshot.singletons) throw new Error('The bundled portfolio content is unavailable.');
+    if (Number((this.singletons.homepage || {})._portfolioSeedVersion) === 1) return false;
+
+    var source = snapshot.collections;
+    var allowedCollections = ['projects', 'profiles', 'customSections', 'skills', 'education', 'certifications', 'experience', 'achievements', 'socialLinks', 'siteLinks'];
+    var records = [];
+    allowedCollections.forEach(function (collection) {
+      (source[collection] || []).forEach(function (record, index) {
+        records.push({ collection: collection, source: record, index: index });
+      });
+    });
+    var idMap = new Map();
+    var identities = await Promise.all(records.map(async function (entry) {
+      var kind = COLLECTION_TO_KIND[entry.collection];
+      var stableSourceId = entry.source.id || (entry.source.slug || entry.source.title || entry.source.name || String(entry.index));
+      var id = await seededUuid(this.siteId + ':' + kind, stableSourceId);
+      idMap.set(entry.collection + ':' + entry.source.id, id);
+      return { id: id, site_id: this.siteId, kind: kind };
+    }, this));
+
+    // A content marker makes the import a one-time, explicit operation. Stable IDs
+    // and upserts make retries safe if a network interruption occurs mid-import.
+    var revisions = await Promise.all(records.map(async function (entry) {
+      var kind = COLLECTION_TO_KIND[entry.collection];
+      var stableSourceId = entry.source.id || (entry.source.slug || entry.source.title || entry.source.name || String(entry.index));
+      var id = idMap.get(entry.collection + ':' + entry.source.id) || await seededUuid(this.siteId + ':' + kind, stableSourceId);
+      var payload = clone(entry.source);
+      delete payload.id; delete payload.order; delete payload.visible;
+      return {
+        site_id: this.siteId, revision_id: this.draftRevisionId, item_id: id, kind: kind,
+        slug: entry.source.slug || null, sort_order: Number(entry.source.order) || 0,
+        visible: entry.source.visible !== false, payload: payload
+      };
+    }, this));
+
+    var profileId = function (id) { return idMap.get('profiles:' + id); };
+    var projectId = function (id) { return idMap.get('projects:' + id); };
+    var skillId = function (id) { return idMap.get('skills:' + id); };
+    var projectAssignments = (source.profileProjects || []).map(function (row) {
+      return { site_id: this.siteId, revision_id: this.draftRevisionId, profile_id: profileId(row.profileId), project_id: projectId(row.projectId), sort_order: Number(row.order) || 0, presentation: row.presentation === 'featured' ? 'featured' : 'extra', visible: row.visible !== false };
+    }, this);
+    var skillAssignments = (source.profileSkills || []).map(function (row) {
+      return { site_id: this.siteId, revision_id: this.draftRevisionId, profile_id: profileId(row.profileId), skill_id: skillId(row.skillId), sort_order: Number(row.order) || 0, visible: row.visible !== false };
+    }, this);
+    if (projectAssignments.some(function (row) { return !row.profile_id || !row.project_id; }) || skillAssignments.some(function (row) { return !row.profile_id || !row.skill_id; })) {
+      throw new Error('A profile assignment refers to missing bundled content; import stopped before writing.');
+    }
+    var singletonRows = Object.keys(snapshot.singletons).map(function (key) {
+      var value = clone(snapshot.singletons[key]) || {};
+      if (key === 'homepage') {
+        if (value.activeProfileId) value.activeProfileId = profileId(value.activeProfileId) || value.activeProfileId;
+        value._portfolioSeedVersion = 1;
+      }
+      return { site_id: this.siteId, revision_id: this.draftRevisionId, setting_key: key, payload: value };
+    }, this);
+
+    var identityRes = await this.client.from('content_items').upsert(identities, { onConflict: 'id', ignoreDuplicates: true });
+    if (identityRes.error) throw new Error(identityRes.error.message || 'Could not prepare portfolio content identities.');
+    var revisionRes = await this.client.from('content_item_revisions').upsert(revisions, { onConflict: 'revision_id,item_id' });
+    if (revisionRes.error) throw new Error(revisionRes.error.message || 'Could not import portfolio content.');
+    if (projectAssignments.length) {
+      var projectRes = await this.client.from('profile_project_assignments').upsert(projectAssignments, { onConflict: 'revision_id,profile_id,project_id' });
+      if (projectRes.error) throw new Error(projectRes.error.message || 'Could not import project profile assignments.');
+    }
+    if (skillAssignments.length) {
+      var skillRes = await this.client.from('profile_skill_assignments').upsert(skillAssignments, { onConflict: 'revision_id,profile_id,skill_id' });
+      if (skillRes.error) throw new Error(skillRes.error.message || 'Could not import profile skill assignments.');
+    }
+    var settingsRes = await this.client.from('site_revision_settings').upsert(singletonRows, { onConflict: 'revision_id,setting_key' });
+    if (settingsRes.error) throw new Error(settingsRes.error.message || 'Could not import portfolio settings.');
+    await this.reloadFromServer();
+    this.history.unshift({ title: 'Current portfolio content', collection: 'preview', action: 'Imported to draft', at: Date.now() });
+    return true;
   };
 
   SupabasePortfolioAdapter.prototype.snapshot = function (source) {

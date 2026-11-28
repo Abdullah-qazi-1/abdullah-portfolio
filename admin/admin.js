@@ -207,17 +207,20 @@
     await Promise.all(collections.map(async function (key) { counts[key] = (await service.list(key)).length; }));
     var recent = await service.recent();
     var sections = await service.getSingleton('homepage');
+    var seedPrompt = service.adapter && service.adapter.isSupabase && Number((sections || {})._portfolioSeedVersion) !== 1
+      ? '<section class="notice-card" style="margin:17px 0"><div><strong>Import your existing portfolio</strong><p>Copy the current website content into this private Supabase draft. This adds projects, profiles, skills, education, certifications, links, and settings. It will not publish them.</p></div><button class="button button-primary" type="button" data-action="import-initial-content">Import to draft</button></section>'
+      : '';
     var metrics = [
       ['Projects', counts.projects, 'Portfolio case studies', 'projects'],
       ['Certifications', counts.certifications, 'Courses and credentials', 'certifications'],
       ['Skills', counts.skills, 'Across technical categories', 'skills'],
       ['Achievements', counts.achievements, 'Awards and recognition', 'achievements']
     ];
-    return pageHeading('Good to see you, Abdullah', 'Manage your portfolio content from one place.') +
+    return pageHeading('Good to see you, Abdullah', 'Manage your portfolio content from one place.') + seedPrompt +
       '<div class="metric-grid">' + metrics.map(function (item) { return '<article class="card metric-card"><div class="metric-top"><span>' + item[0] + '</span><span class="metric-icon">' + iconSvg(item[3]) + '</span></div><strong class="metric-value">' + item[1] + '</strong><span class="metric-note">' + item[2] + '</span></article>'; }).join('') + '</div>' +
       '<div class="overview-grid"><section class="card"><div class="card-header"><div><h2>Recently updated</h2><p>Changes made during this session</p></div><span class="muted">' + recent.length + ' items</span></div>' + (recent.length ? '<div class="activity-list">' + recent.map(function (entry) { return '<div class="activity-row"><span class="activity-icon">' + iconSvg(entry.collection) + '</span><div class="activity-copy"><strong>' + escapeHtml(entry.title) + '</strong><span>' + escapeHtml(entry.action + ' in ' + (labels[entry.collection] || entry.collection)) + '</span></div><span class="activity-date">Just now</span></div>'; }).join('') + '</div>' : '<div class="table-empty"><span class="empty-icon">↗</span><h3>Your updates will show here</h3><p>New items, edits, and ordering changes will appear in this activity list while this admin session is open.</p></div>') + '</section>' +
       '<section class="card"><div class="card-header"><div><h2>Quick actions</h2><p>Create portfolio content</p></div></div><div class="quick-actions"><button class="quick-action" data-action="add" data-type="projects"><span class="quick-action-icon">＋</span><span><strong>Add a project</strong><small>Create a new case study</small></span></button><button class="quick-action" data-action="add" data-type="certifications"><span class="quick-action-icon">＋</span><span><strong>Add a certification</strong><small>Keep your learning current</small></span></button><button class="quick-action" data-action="add" data-type="achievements"><span class="quick-action-icon">＋</span><span><strong>Add an achievement</strong><small>Record a milestone</small></span></button></div></section></div>' +
-      '<section class="card" style="margin-top:17px"><div class="card-header"><div><h2>Website content</h2><p>Manage the sections and records shown in your portfolio</p></div><span class="status status-current">' + Object.values(sections.visibility).filter(Boolean).length + ' sections visible</span></div><div class="content-overview">' + [['Projects', 'projects', counts.projects], ['Certifications', 'certifications', counts.certifications], ['Skills', 'skills', counts.skills], ['Education', 'education', (await service.list('education')).length], ['Experience', 'experience', (await service.list('experience')).length], ['Achievements', 'achievements', counts.achievements], ['About & Profile', 'profile', 'Ready'], ['Media Library', 'media', (await service.list('media')).length], ['Résumé Manager', 'resume', 'Current file'], ['Homepage Settings', 'homepage', 'Configured']].map(function (entry) { return '<a class="overview-link" href="#' + entry[1] + '" data-page-link="' + entry[1] + '"><strong>' + entry[0] + '</strong><span>' + entry[2] + (typeof entry[2] === 'number' ? ' items' : '') + '</span></a>'; }).join('') + '</div></section>';
+      '<section class="card" style="margin-top:17px"><div class="card-header"><div><h2>Website content</h2><p>Manage the sections and records shown in your portfolio</p></div><span class="status status-current">' + Object.values(sections.visibility || {}).filter(Boolean).length + ' sections visible</span></div><div class="content-overview">' + [['Projects', 'projects', counts.projects], ['Certifications', 'certifications', counts.certifications], ['Skills', 'skills', counts.skills], ['Education', 'education', (await service.list('education')).length], ['Experience', 'experience', (await service.list('experience')).length], ['Achievements', 'achievements', counts.achievements], ['About & Profile', 'profile', 'Ready'], ['Media Library', 'media', (await service.list('media')).length], ['Résumé Manager', 'resume', 'Current file'], ['Homepage Settings', 'homepage', 'Configured']].map(function (entry) { return '<a class="overview-link" href="#' + entry[1] + '" data-page-link="' + entry[1] + '"><strong>' + entry[0] + '</strong><span>' + entry[2] + (typeof entry[2] === 'number' ? ' items' : '') + '</span></a>'; }).join('') + '</div></section>';
   }
 
   var moduleDefinitions = {
@@ -438,9 +441,9 @@
     dialog.close(); await renderPage(currentPage); toast((id ? 'Changes saved for ' : 'Added ') + getTitle(record, type) + '. This change is temporary.');
   }
 
-  function openConfirm(title, text, onConfirm) {
+  function openConfirm(title, text, onConfirm, confirmLabel, danger) {
     tempUrls.forEach(function (url) { URL.revokeObjectURL(url); }); tempUrls = [];
-    dialogContent.innerHTML = '<div class="confirm-copy"><p class="page-eyebrow">Please confirm</p><h2 id="dialog-title">' + escapeHtml(title) + '</h2><p>' + escapeHtml(text) + '</p><div class="confirm-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="button" class="button button-danger" id="confirm-destructive">Delete permanently from this session</button></div></div>';
+    dialogContent.innerHTML = '<div class="confirm-copy"><p class="page-eyebrow">Please confirm</p><h2 id="dialog-title">' + escapeHtml(title) + '</h2><p>' + escapeHtml(text) + '</p><div class="confirm-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="button" class="button ' + (danger === false ? 'button-primary' : 'button-danger') + '" id="confirm-destructive">' + escapeHtml(confirmLabel || 'Delete permanently from this session') + '</button></div></div>';
     dialog.showModal();
     document.getElementById('confirm-destructive').addEventListener('click', async function () { await onConfirm(); dialog.close(); await renderPage(currentPage); toast('Item removed from this session.'); });
   }
@@ -627,11 +630,14 @@
   function refreshPreviewIfOpen() { if (currentPage === 'preview' && document.getElementById('website-preview-frame')) refreshWebsitePreview(); }
 
   async function runWorkflow(action) {
-    if (action === 'save') { await service.saveDraft(); await refreshWorkflowControls(); toast('Draft saved for this browser session.'); refreshPreviewIfOpen(); return; }
+    var supabaseMode = Boolean(service.adapter && service.adapter.isSupabase);
+    if (action === 'save') { await service.saveDraft(); await refreshWorkflowControls(); toast(supabaseMode ? 'Draft saved in Supabase. It remains unpublished.' : 'Draft saved for this browser session.'); refreshPreviewIfOpen(); return; }
     var isPublish = action === 'publish';
     var title = isPublish ? 'Publish this portfolio draft?' : 'Discard this draft?';
-    var detail = isPublish ? 'This promotes the current draft to the locally published snapshot. GitHub Pages will not change until a deployment integration is connected.' : 'This restores the last locally published snapshot and removes all current draft edits.';
-    dialogContent.innerHTML = '<div class="confirm-copy"><p class="page-eyebrow">' + (isPublish ? 'Publishing confirmation' : 'Discard confirmation') + '</p><h2 id="dialog-title">' + escapeHtml(title) + '</h2><p>' + escapeHtml(detail) + '</p><div class="confirm-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="button" class="button ' + (isPublish ? 'button-primary' : 'button-danger') + '" data-workflow-confirm="' + action + '">' + (isPublish ? 'Publish locally' : 'Discard draft') + '</button></div></div>';
+    var detail = isPublish
+      ? (supabaseMode ? 'This will publish the current Supabase draft. The public portfolio will read the new content; this does not deploy code to GitHub Pages.' : 'This promotes the current draft to the locally published snapshot. It does not update the live website.')
+      : (supabaseMode ? 'This deletes the current Supabase draft and creates a fresh draft from the last published version.' : 'This restores the last locally published snapshot and removes all current draft edits.');
+    dialogContent.innerHTML = '<div class="confirm-copy"><p class="page-eyebrow">' + (isPublish ? 'Publishing confirmation' : 'Discard confirmation') + '</p><h2 id="dialog-title">' + escapeHtml(title) + '</h2><p>' + escapeHtml(detail) + '</p><div class="confirm-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="button" class="button ' + (isPublish ? 'button-primary' : 'button-danger') + '" data-workflow-confirm="' + action + '">' + (isPublish ? (supabaseMode ? 'Publish to website' : 'Publish locally') : 'Discard draft') + '</button></div></div>';
     dialog.showModal();
   }
 
@@ -749,6 +755,19 @@
     if (link) { event.preventDefault(); await renderPage(link.dataset.pageLink); return; }
     var button = event.target.closest('[data-action]'); if (!button) return;
     var action = button.dataset.action; var type = button.dataset.type; var id = button.dataset.id;
+    if (action === 'import-initial-content') {
+      if (!service.adapter || !service.adapter.isSupabase || !window.PORTFOLIO_INITIAL_DATA) { toast('Supabase is not ready to import content.', true); return; }
+      openConfirm('Import the current portfolio into this draft?', 'This writes the current website content to your private Supabase draft. It does not publish anything. You can review the result in Website Preview before publishing.', async function () {
+        try {
+          var imported = await service.adapter.importInitialContent(window.PORTFOLIO_INITIAL_DATA);
+          await renderPage('overview');
+          toast(imported ? 'Portfolio content imported to the private draft. Review it in Website Preview.' : 'The current portfolio content was already imported.');
+        } catch (error) {
+          toast(error && error.message ? error.message : 'Portfolio import failed. No publish action was taken.', true);
+        }
+      }, 'Import to draft', false);
+      return;
+    }
     if (action === 'add') { openEditor(type); return; }
     if (action === 'edit') { openEditor(type, await service.get(type, id)); return; }
     if (action === 'duplicate') { await service.duplicate(type, id); await renderPage(currentPage); toast('Project duplicated as a draft.'); return; }
@@ -784,7 +803,7 @@
     var workflow = event.target.closest('[data-workflow]');
     if (workflow) { runWorkflow(workflow.dataset.workflow); return; }
     var confirm = event.target.closest('[data-workflow-confirm]');
-    if (confirm) { var action = confirm.dataset.workflowConfirm; dialog.close(); (action === 'publish' ? service.publishDraft() : service.discardDraft()).then(async function () { await renderPage(currentPage); toast(action === 'publish' ? 'Published snapshot updated in this browser only. GitHub Pages is unchanged.' : 'Draft discarded. Restored the last locally published version.'); }); return; }
+    if (confirm) { var action = confirm.dataset.workflowConfirm; var remotePublish = Boolean(service.adapter && service.adapter.isSupabase); dialog.close(); (action === 'publish' ? service.publishDraft() : service.discardDraft()).then(async function () { await renderPage(currentPage); toast(action === 'publish' ? (remotePublish ? 'Draft published to Supabase and the public portfolio.' : 'Published snapshot updated in this browser only; the live site is unchanged.') : (remotePublish ? 'Draft discarded. Restored the last published Supabase version.' : 'Draft discarded. Restored the last locally published version.')); }).catch(function (error) { toast(error && error.message ? error.message : 'The publishing action failed.', true); }); return; }
     var source = event.target.closest('[data-preview-source]');
     if (source) { pageContent.querySelectorAll('[data-preview-source]').forEach(function (button) { var active = button === source; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); }); refreshWebsitePreview(); return; }
     var device = event.target.closest('[data-preview-device]');
