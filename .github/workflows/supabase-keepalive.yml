@@ -1,0 +1,35 @@
+name: Supabase activity check
+
+on:
+  schedule:
+    # 04:17 UTC is 09:17 in Pakistan Standard Time. Avoid the top of the hour.
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration and make small published-view requests
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "Set SUPABASE_PROJECT_URL and SUPABASE_PUBLISHABLE_KEY in repository Actions secrets."
+            exit 1
+          fi
+          SUPABASE_URL="${SUPABASE_URL%/}"
+          for attempt in 1 2 3; do
+            code=$(curl --silent --show-error --fail --output /dev/null --write-out '%{http_code}' \
+              --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              --header "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY" \
+              "$SUPABASE_URL/rest/v1/portfolio_public_content?select=site_id&limit=1")
+            echo "Published-content check $attempt returned HTTP $code."
+            if [[ "$attempt" -lt 3 ]]; then sleep 2; fi
+          done

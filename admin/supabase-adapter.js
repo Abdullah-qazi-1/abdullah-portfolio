@@ -1,0 +1,413 @@
+(function (global) {
+  'use strict';
+
+  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function isUuid(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || '')); }
+  function genUuid() {
+    if (global.crypto && typeof global.crypto.randomUUID === 'function') return global.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+
+  var COLLECTION_TO_KIND = {
+    projects: 'project',
+    profiles: 'portfolio_profile',
+    customSections: 'custom_section',
+    skills: 'skill',
+    education: 'education',
+    certifications: 'certification',
+    experience: 'experience',
+    achievements: 'achievement',
+    socialLinks: 'social_link',
+    siteLinks: 'site_link'
+  };
+  var KIND_TO_COLLECTION = Object.fromEntries(Object.entries(COLLECTION_TO_KIND).map(function (e) { return [e[1], e[0]]; }));
+
+  function SupabasePortfolioAdapter(client, config) {
+    this.client = client;
+    this.config = config;
+    this.siteId = null;
+    this.draftRevisionId = null;
+    this.publishedRevisionId = null;
+    this.collections = {
+      projects: [], profiles: [], profileProjects: [], skills: [], profileSkills: [],
+      skillCategories: [], certifications: [], education: [], experience: [],
+      achievements: [], media: [], customSections: [], socialLinks: [], siteLinks: []
+    };
+    this.singletons = { profile: {}, homepage: {}, footer: {}, resume: {} };
+    this.publishedSnapshot = null;
+    this.history = [];
+    this.dirty = false;
+  }
+
+  SupabasePortfolioAdapter.prototype.init = async function () {
+    var siteRes = await this.client.from('portfolio_sites').select('id, slug, published_revision_id').eq('slug', this.config.siteSlug).single();
+    if (siteRes.error) throw new Error(siteRes.error.message || 'Could not load portfolio site.');
+    this.siteId = siteRes.data.id;
+    this.publishedRevisionId = siteRes.data.published_revision_id;
+
+    var draftRes = await this.client.rpc('create_draft_revision', { p_site_id: this.siteId });
+    if (draftRes.error) throw new Error(draftRes.error.message || 'Could not initialize draft revision.');
+    this.draftRevisionId = draftRes.data;
+
+    await this.reloadFromServer();
+    return this;
+  };
+
+  SupabasePortfolioAdapter.prototype._loadRevision = async function (revisionId) {
+    var cols = {
+      projects: [], profiles: [], profileProjects: [], skills: [], profileSkills: [],
+      skillCategories: [], certifications: [], education: [], experience: [],
+      achievements: [], media: [], customSections: [], socialLinks: [], siteLinks: []
+    };
+    var sings = { profile: {}, homepage: {}, footer: {}, resume: {} };
+    if (!revisionId) return { collections: cols, singletons: sings };
+
+    var itemsRes = await this.client.from('content_item_revisions').select('*').eq('site_id', this.siteId).eq('revision_id', revisionId).order('sort_order', { ascending: true });
+    if (itemsRes.error) throw itemsRes.error;
+    (itemsRes.data || []).forEach(function (row) {
+      var col = KIND_TO_COLLECTION[row.kind];
+      if (!col) return;
+      var item = Object.assign({}, row.payload, {
+        id: row.item_id,
+        slug: row.slug || (row.payload && row.payload.slug),
+        order: row.sort_order,
+        visible: row.visible
+      });
+      cols[col].push(item);
+    });
+
+    var projAssignRes = await this.client.from('profile_project_assignments').select('*').eq('site_id', this.siteId).eq('revision_id', revisionId).order('sort_order', { ascending: true });
+    if (projAssignRes.error) throw projAssignRes.error;
+    cols.profileProjects = (projAssignRes.data || []).map(function (r) {
+      return { id: r.id, profileId: r.profile_id, projectId: r.project_id, order: r.sort_order, presentation: r.presentation, visible: r.visible };
+    });
+
+    var skillAssignRes = await this.client.from('profile_skill_assignments').select('*').eq('site_id', this.siteId).eq('revision_id', revisionId).order('sort_order', { ascending: true });
+    if (skillAssignRes.error) throw skillAssignRes.error;
+    cols.profileSkills = (skillAssignRes.data || []).map(function (r) {
+      return { id: r.id, profileId: r.profile_id, skillId: r.skill_id, order: r.sort_order, visible: r.visible };
+    });
+
+    var settingsRes = await this.client.from('site_revision_settings').select('*').eq('site_id', this.siteId).eq('revision_id', revisionId);
+    if (settingsRes.error) throw settingsRes.error;
+    (settingsRes.data || []).forEach(function (r) { sings[r.setting_key] = r.payload || {}; });
+
+    var mediaRes = await this.client.from('media_assets').select('*').eq('site_id', this.siteId).order('created_at', { ascending: false });
+    if (!mediaRes.error && mediaRes.data) {
+      var self = this;
+      cols.media = await Promise.all(mediaRes.data.map(async function (m) {
+        var signed = await self.client.storage.from(self.config.bucket).createSignedUrl(m.storage_path, 3600);
+        return {
+          id: m.id, name: m.file_name, type: m.mime_type, size: m.byte_size,
+          width: m.width || 0, height: m.height || 0, storagePath: m.storage_path,
+          url: (signed.data && signed.data.signedUrl) || '', isTemporary: false,
+          createdAt: new Date(m.created_at).getTime()
+        };
+      }));
+    }
+
+    cols.skillCategories = Array.from(new Set(cols.skills.map(function (s) { return s.category || 'Other'; }))).map(function (name, idx) {
+      return { id: 'cat-' + idx, name: name, order: idx };
+    });
+
+    return { collections: cols, singletons: sings };
+  };
+
+  SupabasePortfolioAdapter.prototype.reloadFromServer = async function () {
+    var draftData = await this._loadRevision(this.draftRevisionId);
+    this.collections = draftData.collections;
+    this.singletons = draftData.singletons;
+    this.publishedSnapshot = this.publishedRevisionId ? await this._loadRevision(this.publishedRevisionId) : clone(draftData);
+    this.dirty = false;
+  };
+
+  SupabasePortfolioAdapter.prototype.snapshot = function (source) {
+    return clone(source === 'published' ? (this.publishedSnapshot || { collections: this.collections, singletons: this.singletons }) : { collections: this.collections, singletons: this.singletons });
+  };
+
+  SupabasePortfolioAdapter.prototype.workflowStatus = function () {
+    var current = JSON.stringify({ collections: this.collections, singletons: this.singletons });
+    var published = JSON.stringify(this.publishedSnapshot || {});
+    return { unsaved: this.dirty, draft: current !== published, changed: current !== published };
+  };
+
+  SupabasePortfolioAdapter.prototype.saveDraft = async function () {
+    this.dirty = false;
+    this.history.unshift({ title: 'Supabase draft', collection: 'preview', action: 'Saved draft', at: Date.now() });
+    return this.workflowStatus();
+  };
+
+  SupabasePortfolioAdapter.prototype.publishDraft = async function () {
+    var res = await this.client.rpc('publish_portfolio_revision', { p_revision_id: this.draftRevisionId });
+    if (res.error) throw new Error(res.error.message || 'Could not publish revision.');
+    this.publishedRevisionId = res.data;
+    var nextDraft = await this.client.rpc('create_draft_revision', { p_site_id: this.siteId });
+    if (nextDraft.error) throw new Error(nextDraft.error.message || 'Published, but could not open next draft.');
+    this.draftRevisionId = nextDraft.data;
+    await this.reloadFromServer();
+    this.history.unshift({ title: 'Portfolio', collection: 'preview', action: 'Published to Supabase', at: Date.now() });
+    return this.workflowStatus();
+  };
+
+  SupabasePortfolioAdapter.prototype.discardDraft = async function () {
+    if (!this.publishedRevisionId) throw new Error('No published revision exists yet to restore.');
+    var delRes = await this.client.from('site_revisions').delete().eq('id', this.draftRevisionId).eq('site_id', this.siteId);
+    if (delRes.error) throw new Error(delRes.error.message || 'Could not discard draft.');
+    var nextDraft = await this.client.rpc('create_draft_revision', { p_site_id: this.siteId });
+    if (nextDraft.error) throw new Error(nextDraft.error.message || 'Could not recreate draft.');
+    this.draftRevisionId = nextDraft.data;
+    await this.reloadFromServer();
+    this.history.unshift({ title: 'Supabase draft', collection: 'preview', action: 'Discarded draft', at: Date.now() });
+    return this.workflowStatus();
+  };
+
+  SupabasePortfolioAdapter.prototype.list = async function (collection) {
+    return (this.collections[collection] || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+  };
+
+  SupabasePortfolioAdapter.prototype.get = async function (collection, id) {
+    return (this.collections[collection] || []).find(function (item) { return item.id === id; }) || null;
+  };
+
+  SupabasePortfolioAdapter.prototype.create = async function (collection, record) {
+    // Helper to link media assets to the current draft revision
+    const linkRevisionMedia = async (assetId, role, itemId, sortOrder = 0, altText = '') => {
+      return await this.client.from('revision_media').insert({
+        site_id: this.siteId,
+        revision_id: this.draftRevisionId,
+        asset_id: assetId,
+        item_id: itemId || null,
+        role: role,
+        sort_order: sortOrder,
+        alt_text: altText
+      }).select().single();
+    };
+
+    if (collection === 'skillCategories') {
+      var cat = Object.assign({ id: 'cat-' + genUuid().slice(0, 8) }, record);
+      this.collections.skillCategories.push(cat);
+      return cat;
+    }
+    var itemId = isUuid(record.id) ? record.id : genUuid();
+    if (collection === 'profileProjects') {
+      var pr = await this.client.from('profile_project_assignments').insert({
+        id: itemId, site_id: this.siteId, revision_id: this.draftRevisionId,
+        profile_id: record.profileId, project_id: record.projectId,
+        sort_order: record.order || 0, presentation: record.presentation || 'extra', visible: record.visible !== false
+      }).select().single();
+      if (pr.error) throw pr.error;
+      var createdProjRel = { id: pr.data.id, profileId: pr.data.profile_id, projectId: pr.data.project_id, order: pr.data.sort_order, presentation: pr.data.presentation, visible: pr.data.visible };
+      this.collections.profileProjects.push(createdProjRel);
+      return createdProjRel;
+    }
+    if (collection === 'profileSkills') {
+      var sr = await this.client.from('profile_skill_assignments').insert({
+        id: itemId, site_id: this.siteId, revision_id: this.draftRevisionId,
+        profile_id: record.profileId, skill_id: record.skillId,
+        sort_order: record.order || 0, visible: record.visible !== false
+      }).select().single();
+      if (sr.error) throw sr.error;
+      var createdSkillRel = { id: sr.data.id, profileId: sr.data.profile_id, skillId: sr.data.skill_id, order: sr.data.sort_order, visible: sr.data.visible };
+      this.collections.profileSkills.push(createdSkillRel);
+      return createdSkillRel;
+    }
+    var kind = COLLECTION_TO_KIND[collection];
+    if (!kind) throw new Error('Unsupported collection: ' + collection);
+    var ci = await this.client.from('content_items').insert({ id: itemId, site_id: this.siteId, kind: kind });
+    if (ci.error) throw ci.error;
+    var payload = clone(record);
+    delete payload.id; delete payload.order; delete payload.visible;
+    var cir = await this.client.from('content_item_revisions').insert({
+      site_id: this.siteId, revision_id: this.draftRevisionId, item_id: itemId, kind: kind,
+      slug: record.slug || null, sort_order: record.order || 0, visible: record.visible !== false, payload: payload
+    }).select().single();
+    if (cir.error) throw cir.error;
+    var created = Object.assign({}, payload, { id: itemId, order: cir.data.sort_order, visible: cir.data.visible });
+    this.collections[collection].push(created);
+    this.history.unshift({ title: created.title || created.name || 'New content', collection: collection, action: 'Added', at: Date.now() });
+
+    // Media linking for supported roles
+    // Project cover and screenshots
+    if (collection === 'projects') {
+      // Cover image
+      if (created.cover && created.cover.mediaId) {
+        await linkRevisionMedia(created.cover.mediaId, 'project_cover', itemId);
+      }
+      // Screenshots (array of objects with mediaId)
+      if (Array.isArray(created.screenshots)) {
+        for (let i = 0; i < created.screenshots.length; i++) {
+          const shot = created.screenshots[i];
+          if (shot.mediaId) {
+            await linkRevisionMedia(shot.mediaId, 'project_screenshot', itemId, i);
+          }
+        }
+      }
+    }
+    // Certification credential asset
+    if (collection === 'certifications') {
+      if (created.credentialAsset && created.credentialAsset.mediaId) {
+        await linkRevisionMedia(created.credentialAsset.mediaId, 'certificate', itemId);
+      }
+    }
+    // Custom sections image
+    if (collection === 'customSections') {
+      if (created.image && created.image.mediaId) {
+        await linkRevisionMedia(created.image.mediaId, 'custom_section_image', itemId);
+      }
+    }
+    // Resume asset (singleton) handled elsewhere
+    return created;
+  };
+
+  SupabasePortfolioAdapter.prototype.update = async function (collection, id, changes) {
+    var existing = await this.get(collection, id);
+    if (!existing) throw new Error('This item could not be found.');
+    Object.assign(existing, changes);
+    if (collection === 'skillCategories') return existing;
+    if (collection === 'profileProjects') {
+      var pr = await this.client.from('profile_project_assignments').update({
+        sort_order: existing.order || 0, presentation: existing.presentation || 'extra', visible: existing.visible !== false
+      }).eq('id', id).eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId);
+      if (pr.error) throw pr.error;
+      return existing;
+    }
+    if (collection === 'profileSkills') {
+      var sr = await this.client.from('profile_skill_assignments').update({
+        sort_order: existing.order || 0, visible: existing.visible !== false
+      }).eq('id', id).eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId);
+      if (sr.error) throw sr.error;
+      return existing;
+    }
+    var payload = clone(existing);
+    delete payload.id; delete payload.order; delete payload.visible;
+    var cir = await this.client.from('content_item_revisions').update({
+      slug: existing.slug || null, sort_order: existing.order || 0, visible: existing.visible !== false, payload: payload
+    }).eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('item_id', id);
+    if (cir.error) throw cir.error;
+    this.history.unshift({ title: existing.title || existing.name || 'Content', collection: collection, action: 'Updated', at: Date.now() });
+    return existing;
+  };
+
+  SupabasePortfolioAdapter.prototype.remove = async function (collection, id) {
+    var list = this.collections[collection] || [];
+    var idx = list.findIndex(function (x) { return x.id === id; });
+    if (idx < 0) throw new Error('This item could not be found.');
+    var removed = list.splice(idx, 1)[0];
+    if (collection === 'skillCategories') return removed;
+    if (collection === 'profileProjects') {
+      var pr = await this.client.from('profile_project_assignments').delete().eq('id', id).eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId);
+      if (pr.error) throw pr.error;
+      return removed;
+    }
+    if (collection === 'profileSkills') {
+      var sr = await this.client.from('profile_skill_assignments').delete().eq('id', id).eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId);
+      if (sr.error) throw sr.error;
+      return removed;
+    }
+    var cir = await this.client.from('content_item_revisions').delete().eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('item_id', id);
+    if (cir.error) throw cir.error;
+    this.history.unshift({ title: removed.title || removed.name || 'Content', collection: collection, action: 'Removed', at: Date.now() });
+    return removed;
+  };
+
+  SupabasePortfolioAdapter.prototype.duplicate = async function (collection, id) {
+    var orig = await this.get(collection, id);
+    if (!orig) throw new Error('This item could not be found.');
+    var copy = clone(orig);
+    delete copy.id;
+    copy.title = (orig.title || orig.name || 'Item') + ' copy';
+    if (orig.name) copy.name = orig.name + ' copy';
+    if (collection === 'projects') copy.status = 'draft';
+    return this.create(collection, copy);
+  };
+
+  SupabasePortfolioAdapter.prototype.move = async function (collection, id, delta) {
+    var list = await this.list(collection);
+    var index = list.findIndex(function (item) { return item.id === id; });
+    var next = index + delta;
+    if (index < 0 || next < 0 || next >= list.length) return false;
+    var firstOrder = list[index].order != null ? list[index].order : index;
+    var secondOrder = list[next].order != null ? list[next].order : next;
+    if (firstOrder === secondOrder) secondOrder = next;
+    await this.update(collection, list[index].id, { order: secondOrder });
+    await this.update(collection, list[next].id, { order: firstOrder });
+    return true;
+  };
+
+  SupabasePortfolioAdapter.prototype.getSingleton = async function (key) { return this.singletons[key]; };
+
+// Internal helper to link a media asset to the current draft revision
+SupabasePortfolioAdapter.prototype._linkRevisionMedia = async function (assetId, role, itemId, sortOrder = 0, altText = '') {
+  var res = await this.client.from('revision_media').insert({
+    site_id: this.siteId,
+    revision_id: this.draftRevisionId,
+    asset_id: assetId,
+    item_id: itemId || null,
+    role: role,
+    sort_order: sortOrder,
+    alt_text: altText
+  }).select().single();
+  if (res.error) throw res.error;
+  return res;
+};
+
+  SupabasePortfolioAdapter.prototype.setSingleton = async function (key, value) {
+    this.singletons[key] = value;
+    var res = await this.client.from('site_revision_settings').upsert({
+      site_id: this.siteId, revision_id: this.draftRevisionId, setting_key: key, payload: value
+    }, { onConflict: 'revision_id,setting_key' });
+    if (res.error) throw res.error;
+    this.history.unshift({ title: key, collection: key, action: 'Updated', at: Date.now() });
+    return value;
+  };
+
+  SupabasePortfolioAdapter.prototype.recent = async function () { return this.history.slice(0, 8); };
+
+  SupabasePortfolioAdapter.prototype.addMedia = async function (files) {
+    var self = this;
+    var user = (await this.client.auth.getUser()).data.user;
+    if (!user) throw new Error('Sign in required to upload media.');
+    var added = [];
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      var assetId = genUuid();
+      var safeName = String(file.name || 'asset').replace(/[^a-z0-9._-]+/gi, '-');
+      var storagePath = this.siteId + '/' + assetId + '/' + safeName;
+      var up = await this.client.storage.from(this.config.bucket).upload(storagePath, file, { contentType: file.type, upsert: false });
+      if (up.error) throw up.error;
+      var ins = await this.client.from('media_assets').insert({
+        id: assetId, site_id: this.siteId, storage_path: storagePath,
+        file_name: file.name, mime_type: file.type, byte_size: file.size, created_by: user.id
+      }).select().single();
+      if (ins.error) throw ins.error;
+      var signed = await this.client.storage.from(this.config.bucket).createSignedUrl(storagePath, 3600);
+      var item = {
+        id: assetId, name: file.name, type: file.type, size: file.size, width: 0, height: 0,
+        storagePath: storagePath, url: (signed.data && signed.data.signedUrl) || '', isTemporary: false, createdAt: Date.now()
+      };
+      self.collections.media.unshift(item);
+      added.push(item);
+    }
+    return added;
+  };
+
+  SupabasePortfolioAdapter.prototype.replaceMedia = async function (id, file) {
+    await this.removeMedia(id);
+    return (await this.addMedia([file]))[0];
+  };
+
+  SupabasePortfolioAdapter.prototype.removeMedia = async function (id) {
+    var item = await this.get('media', id);
+    if (!item) throw new Error('This media item could not be found.');
+    var delRow = await this.client.from('media_assets').delete().eq('id', id).eq('site_id', this.siteId);
+    if (delRow.error) throw new Error(delRow.error.message || 'Cannot delete media referenced by published revision.');
+    if (item.storagePath) await this.client.storage.from(this.config.bucket).remove([item.storagePath]);
+    this.collections.media = this.collections.media.filter(function (m) { return m.id !== id; });
+    return item;
+  };
+
+  global.SupabasePortfolioAdapter = SupabasePortfolioAdapter;
+})(window);

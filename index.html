@@ -1,271 +1,150 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="Abdullah, Data Science student at Air University. Machine learning pipelines, RAG systems and autonomous AI agents.">
-    <meta name="theme-color" content="#F4F6FA">
-    <title>Abdullah | Data Scientist Portfolio</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F1A2E'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='800' font-size='28' text-anchor='middle' fill='%23ffffff'%3EAQ%3C/text%3E%3C/svg%3E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Abdullah is a Data Science student interested in data, algorithms and intelligent systems, exploring ideas through practical projects.">
+  <meta name="theme-color" content="#F1F5F4">
+  <meta property="og:title" content="Abdullah | Data Science Student">
+  <meta property="og:description" content="Abdullah is a Data Science student exploring data, machine learning and intelligent systems through practical projects.">
+  <meta property="og:type" content="website">
+  <title>Abdullah | Data Science Student</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101820'/%3E%3Cpath d='M17 45V19h8v9h14v-9h8v26h-8v-9H25v9z' fill='%23F1F5F4'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <div class="shell nav-inner">
+      <a class="wordmark" href="#top" aria-label="Abdullah, home"><span class="wordmark-mark" aria-hidden="true">A</span><span>Abdullah</span></a>
+      <button class="menu-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu"><span class="menu-toggle-label">Menu</span><span class="menu-glyph" aria-hidden="true"><i></i><i></i></span></button>
+      <div class="nav-links" id="nav-links">
+        <a href="#work">Projects</a><a href="#about">About</a><a href="#certifications">Certifications</a><a href="#education">Education</a><a class="nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </nav>
 
-    <nav class="nav" aria-label="Main">
-        <div class="wrap">
-            <a href="#top" class="brand" aria-label="Abdullah, home">
-                <span class="brand-mark">AQ</span>
-                <span>Abdullah</span>
-            </a>
-            <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
-                <i class="fas fa-bars"></i>
-            </button>
-            <div class="nav-links" id="nav-links">
-                <a href="#about">About</a>
-                <a href="#work">Work</a>
-                <a href="#certifications">Certifications</a>
-                <a href="#education">Education</a>
-            </div>
+  <main id="main">
+    <header class="hero" id="top">
+      <div class="shell hero-grid">
+        <div class="hero-copy" data-reveal>
+          <p class="hero-location"><span class="location-pulse" aria-hidden="true"></span>Data Science student based in Islamabad, Pakistan</p>
+          <h1>Making Sense of <span>Complexity.</span></h1>
+          <p class="hero-description">I’m Abdullah, a Data Science student interested in understanding how data, algorithms and intelligent systems work. I enjoy exploring new ideas, experimenting with technology and turning what I learn into practical projects.</p>
+          <div class="portfolio-profiles" id="portfolio-profiles" role="group" aria-label="Choose a portfolio profile"></div>
+          <div class="hero-actions"><a class="button button-primary" href="#work">Explore My Work <span aria-hidden="true">↗</span></a><a class="button button-secondary" href="resume.pdf" target="_blank" rel="noopener noreferrer">View résumé <span aria-hidden="true">↗</span></a></div>
+          <p class="hero-focus" id="hero-focus">One problem, one idea, one experiment at a time.</p>
         </div>
-    </nav>
-
-    <main id="top">
-
-        <header class="hero">
-            <div class="wrap hero-grid">
-                <div class="hero-copy">
-                    <h1>Abdullah</h1>
-                    <div class="subtitle">Data Science Student | Python &amp; Machine Learning</div>
-
-                    <div class="contact-info">
-                        <span class="chip static"><i class="fas fa-map-marker-alt"></i> <span>Islamabad, Pakistan</span></span>
-                        <button type="button" class="chip" id="copy-phone-btn" title="Click to copy phone number">
-                            <i class="fas fa-phone"></i> <span id="phone-text">+92 332 5785998</span>
-                        </button>
-                        <button type="button" class="chip" id="copy-email-btn" title="Click to copy email">
-                            <i class="fas fa-envelope"></i> <span id="email-text">abdullahizaq321@gmail.com</span>
-                        </button>
-                        <a class="chip" href="https://www.linkedin.com/in/abdul1ahdatascientist/" target="_blank" rel="noopener"><i class="fab fa-linkedin"></i> <span>LinkedIn</span></a>
-                        <a class="chip" href="https://github.com/Abdullah-qazi-1" target="_blank" rel="noopener"><i class="fab fa-github"></i> <span>GitHub</span></a>
-                    </div>
-
-                    <div class="hero-actions">
-                        <a href="resume.pdf" download="resume.pdf" class="btn btn-primary">
-                            <i class="fas fa-arrow-down"></i> Download Resume
-                        </a>
-                        <a href="#work" class="btn btn-ghost">See my work</a>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <section class="block" id="about">
-            <div class="wrap block-grid">
-                <h2>About Me</h2>
-                <p class="about-text">
-                    I am a Data Science student currently in my third year at Air University. With a strong passion for transforming raw data into intelligent, scalable systems, I specialize in building end-to-end machine learning pipelines and autonomous AI agents. My technical expertise spans across Python, vector databases like ChromaDB, and modern web frameworks like FastAPI and Streamlit. Originally from Chakwal and now based in Islamabad, I enjoy tackling complex challenges, from developing Retrieval-Augmented Generation (RAG) architectures to engineering multi-LLM routing pools. I am deeply interested in open-source development and am constantly exploring new ways to push the boundaries of AI integration in real-world applications.
-                </p>
-            </div>
-        </section>
-
-        <section class="block" id="work">
-            <div class="wrap">
-                <div class="work-head"><h2>Featured Work</h2></div>
-
-                <!-- 1. SMARTRECO (THE WINNER HIGHLIGHT) -->
-                <article class="project-winner">
-                    <div class="winner-badge">
-                        <i class="fas fa-trophy"></i> 8th Place Worldwide, SmartReco Build Challenge 2026
-                    </div>
-                    <h3>SmartReco: Behavioral Recommendation Platform</h3>
-
-                    <div class="project-links">
-                        <a href="https://github.com/Abdullah-qazi-1/smartreco-behavioral-ai-agent.git" target="_blank" rel="noopener" class="code-link">
-                            View Code <i class="fas fa-external-link-alt"></i>
-                        </a>
-                    </div>
-
-                    <div class="project-details">
-                        <ul>
-                            <li>Built a recommendation platform that tracks learner behavior and scores interest using recency decay (7-day half-life), dwell-time weighting, and frequency boosts.</li>
-                            <li>Implemented retrieval with RAG over a ChromaDB vector index, and a grounding check that validates LLM output against the real course catalog to reduce hallucinated results.</li>
-                            <li>Kept the SQL store and the vector index consistent using dual-write and self-healing sync.</li>
-                            <li>Added response caching, rate limiting, LLM-outage fallbacks, smoke tests, and a recommendation-quality eval script; fixed privilege-escalation vulnerabilities.</li>
-                        </ul>
-                    </div>
-
-                    <div class="tech-stack">
-                        <span class="tech-tag">Python</span>
-                        <span class="tech-tag">FastAPI</span>
-                        <span class="tech-tag">ChromaDB</span>
-                        <span class="tech-tag">RAG</span>
-                        <span class="tech-tag">LangGraph</span>
-                        <span class="tech-tag">SQL</span>
-                        <span class="tech-tag">APScheduler</span>
-                    </div>
-                </article>
-
-                <!-- 2. AGENTCARE (DEPLOYED ON RENDER) -->
-                <article class="project-row">
-                    <div class="project-sidebar">
-                        <h3>AgentCare: Multi-Agent Patient System</h3>
-                        <div class="deploy-tag"><i class="fas fa-server"></i> Deployed on Render</div>
-                        <div class="project-links">
-                            <a href="https://github.com/Abdullah-qazi-1/agentcare-ai-patient-coordination.git" target="_blank" rel="noopener" class="code-link">
-                                View Code <i class="fas fa-external-link-alt"></i>
-                            </a>
-                            <a href="https://gentcare-ai-patient-coordination.onrender.com/login" target="_blank" rel="noopener" class="code-link">
-                                Live Demo <i class="fas fa-external-link-alt"></i>
-                            </a>
-                        </div>
-                        <div class="tech-stack">
-                            <span class="tech-tag">Python</span>
-                            <span class="tech-tag">FastAPI</span>
-                            <span class="tech-tag">SQLAlchemy</span>
-                            <span class="tech-tag">LangGraph</span>
-                            <span class="tech-tag">Docker</span>
-                        </div>
-                    </div>
-                    <div class="project-details">
-                        <ul>
-                            <li>Built six LangGraph agents with 23 tools that handle routing, appointment booking, document filing, and reminders from free-text requests.</li>
-                            <li>Prevented double-booking with atomic database slot-claiming; kept an audit trail and human approvals that survive restarts.</li>
-                            <li>Added a multi-layer safety pipeline (input, output, and tool-argument checks) so the system avoids giving medical advice.</li>
-                            <li>Wrote 298 automated tests, routing-accuracy evals, and a CI pipeline; packaged with Docker and deployed a live demo.</li>
-                        </ul>
-                    </div>
-                </article>
-
-                <!-- 3. PHISHING DATA -->
-                <article class="project-row">
-                    <div class="project-sidebar">
-                        <h3>Phishing Website Detection Pipeline</h3>
-                        <div class="project-links">
-                            <a href="https://github.com/Abdullah-qazi-1/End-to-End-Mloops-Project-.git" target="_blank" rel="noopener" class="code-link">
-                                View Code <i class="fas fa-external-link-alt"></i>
-                            </a>
-                        </div>
-                        <div class="tech-stack">
-                            <span class="tech-tag">Scikit-learn</span>
-                            <span class="tech-tag">MongoDB Atlas</span>
-                            <span class="tech-tag">MLflow</span>
-                            <span class="tech-tag">DagsHub</span>
-                            <span class="tech-tag">Docker</span>
-                            <span class="tech-tag">AWS (EC2/S3)</span>
-                        </div>
-                    </div>
-                    <div class="project-details">
-                        <ul>
-                            <li>Built an End-to-End MLOps pipeline that ingests data from MongoDB Atlas, validates and transforms it, and trains classifiers with automated hyperparameter tuning.</li>
-                            <li>Tracked experiments and metrics in MLflow and DagsHub for reproducible comparison of models.</li>
-                            <li>Served the trained model through a FastAPI service for batch prediction.</li>
-                            <li>Automated deployment with Docker and GitHub Actions: images pushed to AWS ECR and run on EC2, with S3 for artifact storage.</li>
-                        </ul>
-                    </div>
-                </article>
-
-                <!-- 4. QAZTERION -->
-                <article class="project-row">
-                    <div class="project-sidebar">
-                        <h3>Qazterion: Autonomous AI Coding Agent</h3>
-                        <div class="project-links">
-                            <a href="https://github.com/Abdullah-qazi-1/qazterion-agent.git" target="_blank" rel="noopener" class="code-link">
-                                View Code <i class="fas fa-external-link-alt"></i>
-                            </a>
-                        </div>
-                        <div class="tech-stack">
-                            <span class="tech-tag">Python</span>
-                            <span class="tech-tag">Multi-LLM Routing</span>
-                            <span class="tech-tag">DPAPI Encrypted Secrets</span>
-                            <span class="tech-tag">CI/CD Pipeline</span>
-                        </div>
-                    </div>
-                    <div class="project-details">
-                        <ul>
-                            <li>Engineered a provider-agnostic, autonomous terminal agent that plans tasks, edits codebases, runs tests, self-repairs failures, and commits verified changes automatically.</li>
-                            <li>Designed an intelligent multi-key routing system with a live connection pool evaluating success rates and latency for automatic failover.</li>
-                            <li>Secured user API keys at rest using Windows DPAPI and Unix Fernet encryption, completely preventing plain-text storage.</li>
-                            <li>Executed a robust CI matrix with over 260 automated tests across Windows and Ubuntu environments.</li>
-                        </ul>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-        <section class="block" id="certifications">
-            <div class="wrap block-grid">
-                <h2>Certifications</h2>
-                <div class="cert-list">
-
-                    <div class="cert-item">
-                        <div class="cert-icon"><i class="fas fa-certificate"></i></div>
-                        <div>
-                            <div class="cert-title">Complete Data Science, Machine Learning, DL, NLP Bootcamp</div>
-                            <div class="cert-meta">Udemy (Krish Naik) &bull; Jul 2026 &bull; ID: UC-3011e7b8...</div>
-                            <div class="cert-desc">101.5-hour comprehensive bootcamp covering core ML algorithms, model building, and NLP techniques including text classification.</div>
-                        </div>
-                    </div>
-
-                    <div class="cert-item">
-                        <div class="cert-icon"><i class="fas fa-award"></i></div>
-                        <div>
-                            <div class="cert-title">Supervised Machine Learning: Regression and Classification</div>
-                            <div class="cert-meta">Coursera &bull; Jun 2026</div>
-                            <div class="cert-desc">Fundamentals including regression models, cost functions, gradient descent optimization, and practical Python implementation.</div>
-                        </div>
-                    </div>
-
-                    <div class="cert-item">
-                        <div class="cert-icon"><i class="fas fa-code"></i></div>
-                        <div>
-                            <div class="cert-title">Complete Python with DSA Bootcamp + LeetCode Exercises</div>
-                            <div class="cert-meta">Udemy</div>
-                            <div class="cert-desc">Hands-on coding focus with extensive Data Structures &amp; Algorithms coverage.</div>
-                        </div>
-                    </div>
-
-                    <div class="cert-item">
-                        <div class="cert-icon"><i class="fas fa-hands-helping"></i></div>
-                        <div>
-                            <div class="cert-title">DataFest 2025 Volunteer</div>
-                            <div class="cert-meta">Pakistan Bureau of Statistics</div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
-        <section class="block" id="education">
-            <div class="wrap block-grid">
-                <h2>Education</h2>
-                <div class="edu-banner">
-                    <div>
-                        <h3>Air University, Islamabad</h3>
-                        <p>BS Data Science</p>
-                    </div>
-                    <div class="year-tag">Third Year Student</div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <footer>
-        <div class="wrap">
-            <div class="copyright">&copy; 2026 Abdullah. All rights reserved.</div>
-            <div class="footer-socials">
-                <a href="https://www.linkedin.com/in/abdul1ahdatascientist/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
-                <a href="https://github.com/Abdullah-qazi-1" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
-            </div>
+        <div class="system-panel" data-reveal aria-labelledby="system-title">
+          <div class="system-panel-top"><div><p class="system-kicker">How I explore</p><h2 id="system-title">Ideas into experiments</h2></div><span class="orbit-mark" aria-hidden="true"><span></span><span></span><span></span></span></div>
+          <div class="system-map" role="group" aria-label="Explore stages in a project workflow">
+            <svg class="system-wires" viewBox="0 0 560 250" preserveAspectRatio="none" aria-hidden="true"><path class="wire wire-muted" d="M90 126H470"/><path class="wire wire-active" d="M90 126H470"/><path class="wire wire-branch" d="M280 126C280 65 365 65 365 126"/></svg>
+            <button class="system-node is-selected" type="button" data-system-step="data" aria-pressed="true"><span class="node-icon node-data" aria-hidden="true"><i></i><i></i><i></i></span><span>Data</span></button>
+            <button class="system-node" type="button" data-system-step="models" aria-pressed="false"><span class="node-icon node-model" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Models</span></button>
+            <button class="system-node" type="button" data-system-step="apis" aria-pressed="false"><span class="node-icon node-api" aria-hidden="true">{ }</span><span>APIs</span></button>
+            <button class="system-node" type="button" data-system-step="deploy" aria-pressed="false"><span class="node-icon node-deploy" aria-hidden="true"><i></i><i></i><i></i></span><span>Deploy</span></button>
+          </div>
+          <p class="system-caption" id="system-caption" aria-live="polite">I explore data and look for useful patterns.</p>
+          <div class="system-panel-foot"><span>One project at a time</span><span class="system-foot-mark" aria-hidden="true"></span></div>
         </div>
-    </footer>
+      </div>
+      <div class="shell hero-proof" id="hero-proof"><span>Data Science</span><span>Machine Learning</span><span>Generative AI</span><span>Agentic Systems</span></div>
+    </header>
 
-    <script src="script.js"></script>
+    <section class="work-section" id="work" aria-labelledby="work-title">
+      <div class="shell">
+        <div class="section-heading" data-reveal><div><p class="eyebrow" id="work-eyebrow">Selected projects</p><h2 id="work-title">Systems with a job to do.</h2></div><p id="work-intro">From grounded learning recommendations to dependable AI workflows, each project solves a real engineering problem.</p></div>
+
+        <div id="project-list" class="project-list" aria-live="polite"></div>
+        <button id="explore-projects" class="button button-secondary explore-projects" type="button" hidden aria-expanded="false">Explore all projects</button>
+        <article class="project project-smartreco" id="smartreco" aria-labelledby="smartreco-title" data-reveal hidden>
+          <div class="smartreco-visual">
+            <div class="visual-heading"><span>SmartReco recommendation flow</span><span class="visual-state"><i aria-hidden="true"></i>Grounded in course data</span></div>
+            <div class="reco-flow" role="img" aria-label="Learner behavior informs an interest score, which retrieves and grounds course recommendations">
+              <div class="reco-step reco-behavior"><span class="reco-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="reco-step-title">Learner activity</span><small>Recent behavior</small></div>
+              <span class="flow-link" aria-hidden="true"></span>
+              <div class="reco-step reco-score"><span class="reco-icon score-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="reco-step-title">Interest score</span><small>Recency and dwell time</small></div>
+              <span class="flow-link" aria-hidden="true"></span>
+              <div class="reco-step reco-retrieve"><span class="reco-icon retrieve-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="reco-step-title">Course retrieval</span><small>RAG with ChromaDB</small></div>
+              <span class="flow-link" aria-hidden="true"></span>
+              <div class="reco-step reco-ground"><span class="reco-icon ground-icon" aria-hidden="true">✓</span><span class="reco-step-title">Catalog check</span><small>Grounded response</small></div>
+            </div>
+            <div class="catalog-preview" aria-hidden="true"><span class="catalog-line"></span><span class="catalog-line"></span><span class="catalog-check">✓</span></div>
+          </div>
+          <div class="smartreco-copy">
+            <div class="project-heading-line"><p class="eyebrow">Behavioral AI recommendation agent</p><span class="award-pill">8th worldwide</span></div>
+            <h3 id="smartreco-title">SmartReco</h3>
+            <p class="project-deck">An e-learning platform that follows learner behavior to find relevant courses and keep recommendations grounded in the real catalog.</p>
+            <ul class="project-points"><li>Scores interest using recency decay, dwell time, and frequency.</li><li>Uses a LangGraph agent with retrieval, evaluation, refinement, and a catalog grounding check.</li><li>Keeps SQL and vector records aligned, with caching, rate limiting, outage fallbacks, and daily digests by email and Telegram.</li><li>Includes smoke tests and a recommendation quality evaluation script.</li></ul>
+            <div class="project-footer"><div class="tech-stack" aria-label="Technologies"><span>Python</span><span>FastAPI</span><span>LangGraph</span><span>ChromaDB</span><span>RAG</span><span>SQL</span><span>APScheduler</span></div><a class="project-link" href="https://github.com/Abdullah-qazi-1/smartreco-behavioral-ai-agent.git" target="_blank" rel="noopener noreferrer">Explore the repository <span aria-hidden="true">↗</span></a></div>
+            <p class="award-context">SmartReco Build Challenge 2026, Krish Naik Academy Global Hackathon</p>
+          </div>
+        </article>
+
+        <div class="project-grid">
+          <article class="project project-agentcare" id="agentcare" aria-labelledby="agentcare-title" data-reveal>
+            <div class="agentcare-visual" role="img" aria-label="Six specialized agents coordinate patient administration with approval and audit steps">
+              <div class="agent-orbit orbit-one" aria-hidden="true"></div><div class="agent-orbit orbit-two" aria-hidden="true"></div>
+              <span class="agent-center">Request</span><span class="agent-node agent-a">A</span><span class="agent-node agent-b">A</span><span class="agent-node agent-c">A</span><span class="agent-node agent-d">A</span><span class="agent-node agent-e">A</span><span class="agent-node agent-f">A</span><span class="agent-approval">Human approval</span>
+              <span class="agentcare-caption">Six specialized agents</span>
+            </div>
+            <div class="project-card-content"><div class="project-heading-line"><p class="eyebrow">Patient administration</p><span class="live-pill"><i aria-hidden="true"></i>Live demo</span></div><h3 id="agentcare-title">AgentCare</h3><p class="project-deck">A multi-agent system that turns free-text patient requests into auditable administrative work, with human approval for sensitive actions.</p>
+              <dl class="evidence-strip" aria-label="Verified project figures"><div><dt>Agents</dt><dd>6</dd></div><div><dt>Tools</dt><dd>23</dd></div><div><dt>Tests</dt><dd>298</dd></div></dl>
+              <ul class="project-points"><li>Routes departments, books appointments, files documents, and sends reminders.</li><li>A six-layer safety pipeline inspects requests, outputs, and tool arguments, with guardrails to keep the system from giving medical advice.</li><li>Atomic slot claims prevent double-booking; audit history and approvals survive restarts.</li><li>Uses deterministic fast paths, structured outputs, per-agent model tiers, and hard token budgets. Includes red-team and routing-accuracy evaluations and a CI pipeline.</li></ul>
+              <div class="project-footer"><div class="tech-stack" aria-label="Technologies"><span>Python</span><span>FastAPI</span><span>LangGraph</span><span>SQLAlchemy</span><span>Docker</span></div><div class="project-links"><a class="project-link" href="https://github.com/Abdullah-qazi-1/agentcare-ai-patient-coordination.git" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a><a class="project-link" href="https://gentcare-ai-patient-coordination.onrender.com/login" target="_blank" rel="noopener noreferrer">Live demo <span aria-hidden="true">↗</span></a></div></div>
+            </div>
+          </article>
+
+          <article class="project project-phishing" id="phishing" aria-labelledby="phishing-title" data-reveal>
+            <div class="phishing-visual" role="img" aria-label="Phishing detection pipeline from MongoDB data ingestion through validation and model training to an AWS deployment">
+              <div class="phishing-visual-top"><span>Phishing detection pipeline</span><span class="shield-mark" aria-hidden="true">✓</span></div>
+              <div class="pipeline-flow"><div class="pipeline-node"><span class="pipeline-glyph glyph-database" aria-hidden="true"><i></i></span><strong>Ingest</strong><small>MongoDB Atlas</small></div><span class="pipeline-connector" aria-hidden="true"></span><div class="pipeline-node"><span class="pipeline-glyph glyph-validate" aria-hidden="true">✓</span><strong>Validate</strong><small>Transform data</small></div><span class="pipeline-connector" aria-hidden="true"></span><div class="pipeline-node"><span class="pipeline-glyph glyph-model" aria-hidden="true"><i></i><i></i><i></i></span><strong>Train</strong><small>Tune and track</small></div><span class="pipeline-connector" aria-hidden="true"></span><div class="pipeline-node"><span class="pipeline-glyph glyph-cloud" aria-hidden="true">↑</span><strong>Deploy</strong><small>API and AWS</small></div></div>
+            </div>
+            <div class="project-card-content"><p class="eyebrow">End-to-end MLOps</p><h3 id="phishing-title">Phishing detection</h3><p class="project-deck">A complete machine learning pipeline that ingests data, trains a classifier, and serves batch predictions.</p><ul class="project-points"><li>Validates and transforms data from MongoDB Atlas.</li><li>Tracks experiments with MLflow and DagsHub, then serves batch predictions through FastAPI.</li><li>Automates Docker deployment through GitHub Actions to AWS ECR and EC2, with S3 artifact storage.</li></ul><div class="project-footer"><div class="tech-stack" aria-label="Technologies"><span>Scikit-learn</span><span>MongoDB Atlas</span><span>MLflow</span><span>DagsHub</span><span>FastAPI</span><span>AWS</span></div><a class="project-link" href="https://github.com/Abdullah-qazi-1/End-to-End-Mloops-Project-.git" target="_blank" rel="noopener noreferrer">Explore the repository <span aria-hidden="true">↗</span></a></div></div>
+          </article>
+        </div>
+
+        <article class="project project-qazterion" id="qazterion" aria-labelledby="qazterion-title" data-reveal>
+          <div class="qazterion-copy"><p class="eyebrow">Autonomous coding agent</p><h3 id="qazterion-title">Qazterion</h3><p class="project-deck">A terminal-based AI coding agent that plans work, edits a codebase, runs tests, repairs failures, and commits verified changes.</p><ul class="project-points"><li>Routes across providers and keys with automatic failover.</li><li>Supports encrypted at-rest key storage with Windows DPAPI and Unix Fernet.</li><li>Continuous integration covers Windows and Ubuntu.</li></ul><div class="project-footer"><div class="tech-stack" aria-label="Technologies"><span>Python</span><span>Multi-provider routing</span><span>DPAPI and Fernet</span><span>CI</span></div><a class="project-link" href="https://github.com/Abdullah-qazi-1/qazterion-agent.git" target="_blank" rel="noopener noreferrer">Explore the repository <span aria-hidden="true">↗</span></a></div></div>
+          <div class="qazterion-visual" role="img" aria-label="Qazterion workflow: plan, edit, test, recover, and commit"><div class="workflow-path" aria-hidden="true"><span></span></div><div class="workflow-step is-complete"><b>01</b><span>Plan</span><i aria-hidden="true">✓</i></div><div class="workflow-step is-complete"><b>02</b><span>Edit</span><i aria-hidden="true">✓</i></div><div class="workflow-step is-complete"><b>03</b><span>Test</span><i aria-hidden="true">✓</i></div><div class="workflow-step is-recovery"><b>04</b><span>Recover</span><i aria-hidden="true">↻</i></div><div class="workflow-step"><b>05</b><span>Commit</span><i aria-hidden="true">✓</i></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="about-section section-dark" id="about" aria-labelledby="about-title">
+      <div class="shell about-layout" data-reveal><div class="about-heading"><p class="eyebrow" id="about-eyebrow">A little about me</p><h2 id="about-title">Curious about how intelligence becomes useful.</h2></div><div class="about-content"><p class="about-lead">I’m Abdullah, a Data Science student interested in understanding how data, algorithms and intelligent systems work.</p><p>I enjoy exploring new ideas, experimenting with technology and turning what I learn into practical projects. I’m currently looking for a role where I can keep learning and contribute.</p><div class="about-notes"><div><span class="note-label">Current study</span><span>B.S. Data Science at Air University</span></div><div><span class="note-label">Based in</span><span>Islamabad, Pakistan</span></div><div><span class="note-label">Relevant coursework</span><span>Statistics, Machine Learning, Applied Data Engineering</span></div></div></div></div>
+    </section>
+
+    <section class="content-section" id="skills" aria-labelledby="skills-title"><div class="shell content-section-inner"><div class="section-heading"><div><p class="eyebrow" id="skills-eyebrow">Tools and methods</p><h2 id="skills-title">Skills</h2></div><p id="skills-intro">A working set of tools, frameworks and methods built through courses, projects and hands-on experimentation.</p></div><div id="skills-content" class="skills-content"></div></div></section>
+
+    <section class="credentials-section" id="certifications" aria-labelledby="certifications-title"><div class="shell credentials-layout"><div class="credentials-heading" data-reveal><p class="eyebrow" id="certifications-eyebrow">Learning and contribution</p><h2 id="certifications-title">Certifications</h2></div><div class="cert-list" data-reveal>
+      <article class="cert-item"><div><h3>Complete Data Science, Machine Learning, DL, NLP Bootcamp</h3><p class="cert-meta">Udemy by Krish Naik, July 2026, Certificate ID UC-3011e7b8…</p><p class="cert-desc">101.5-hour bootcamp covering core ML algorithms, model building, and NLP techniques including text classification.</p></div></article>
+      <article class="cert-item"><div><h3>Supervised Machine Learning: Regression and Classification</h3><p class="cert-meta">Coursera, June 2026</p><p class="cert-desc">Regression models, cost functions, gradient descent, and practical Python implementation.</p></div></article>
+      <article class="cert-item"><div><h3>Complete Python with DSA Bootcamp + LeetCode Exercises</h3><p class="cert-meta">Udemy</p><p class="cert-desc">Hands-on practice in Python and data structures and algorithms.</p></div></article>
+      <article class="cert-item cert-volunteer"><div><h3>DataFest 2025 Volunteer</h3><p class="cert-meta">Pakistan Bureau of Statistics</p></div></article>
+    </div></div></section>
+
+    <section class="education-section section-dark" id="education" aria-labelledby="education-title"><div class="shell education-layout" data-reveal><div><p class="eyebrow" id="education-eyebrow">Academic background</p><h2 id="education-title">Education</h2></div><div class="education-card"><span class="education-mark" aria-hidden="true">AU</span><div><p class="education-degree">Bachelor of Science in Data Science</p><h3>Air University</h3><p>Islamabad, Pakistan</p></div><div class="education-date"><span>Expected graduation</span><strong>2028</strong></div></div></div></section>
+
+    <section class="content-section section-dark" id="experience" aria-labelledby="experience-title"><div class="shell content-section-inner"><div class="section-heading"><div><p class="eyebrow" id="experience-eyebrow">Work and practice</p><h2 id="experience-title">Experience</h2></div></div><div id="experience-content"></div></div></section>
+    <section class="content-section" id="achievements" aria-labelledby="achievements-title"><div class="shell content-section-inner"><div class="section-heading"><div><p class="eyebrow" id="achievements-eyebrow">Recognition</p><h2 id="achievements-title">Achievements</h2></div></div><div id="achievements-content"></div></div></section>
+
+    <footer class="contact-section" id="contact" aria-labelledby="contact-title"><div class="shell"><div class="contact-main" data-reveal><div><p class="eyebrow" id="contact-eyebrow">Get in touch</p><h2 id="contact-title">Let’s build something useful.</h2><p class="contact-location">Islamabad, Pakistan</p></div><div class="contact-actions"><button class="contact-copy" id="copy-email-btn" type="button" aria-label="Copy email address"><span id="email-text">abdullahizaq321@gmail.com</span><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button class="contact-copy" id="copy-phone-btn" type="button" aria-label="Copy phone number"><span id="phone-text">+92 332 5785998</span><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><span class="copy-status" id="copy-status" role="status" aria-live="polite"></span></div></div><div class="contact-bottom"><span class="copyright">© 2026 Abdullah</span><div class="social-links"></div></div></div></footer>
+  </main>
+  <nav class="story-rail" id="story-rail" aria-label="Portfolio sections"></nav>
+  <dialog class="cert-preview-dialog" id="cert-preview-dialog" aria-labelledby="cert-preview-title">
+    <div class="cert-preview-head">
+      <div><p class="eyebrow">Certificate preview</p><h3 id="cert-preview-title">Certificate</h3></div>
+      <button type="button" class="cert-preview-close" id="cert-preview-close" aria-label="Close certificate preview">×</button>
+    </div>
+    <div class="cert-preview-stage" id="cert-preview-stage"></div>
+    <p class="cert-preview-note">View-only preview. Downloading and printing are disabled.</p>
+  </dialog>
+  <script src="supabase-config.js" defer></script>
+  <script src="portfolio-content.js" defer></script>
+  <script src="script.js" defer></script>
 </body>
 </html>

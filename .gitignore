@@ -1,0 +1,9 @@
+# Local editor, agent, and private workspace state. Keep these out of the public site repo.
+/.*/
+!/.github/
+
+# Environment files and local credentials.
+.env
+.env.*
+**/.env
+**/.env.*
