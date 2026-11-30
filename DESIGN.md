@@ -7,10 +7,11 @@ This portfolio presents Abdullah as a Data Science student who connects data, mo
 ## Art direction
 
 - **Palette:** Mist `#F1F5F4`, white `#FFFFFF`, ink `#14202B`, slate `#596974`, midnight `#101A25`, teal `#36C9B2`, teal ink `#167E77`, blue `#7EAAFF`, and amber `#F0B768`.
-- **Typography:** Space Grotesk for concise headlines and DM Sans for body copy and navigation.
+- **Typography:** Sora for concise headlines and Manrope for body copy and navigation.
 - **Layout:** Compact two-column hero, one featured SmartReco presentation, two contrasting project panels, one Qazterion workflow, then concise profile and credentials sections.
-- **Motion:** A single easing family; short reveal transitions, restrained signal movement, project-node hover feedback, and selectable hero workflow stages. All motion yields to reduced-motion preferences.
-- **Stack:** Existing semantic HTML, CSS, and vanilla JavaScript. No framework or animation dependency.
+- **Motion:** The workflow map can become a restrained Three.js scene. GSAP and ScrollTrigger use reversible, scrubbed movement as the hero, projects, and content rows pass through the viewport. Project media drifts subtly inside its frame. Lenis is advanced by GSAP's ticker so smooth scrolling and scroll-linked motion share one clock. Reduced-motion preference uses native scrolling, static workflow art, visible content, and no scrub. The desktop cursor is a non-interactive, eased pointer enhancement.
+- **Navigation and case studies:** Abdullah's name and section links share one transparent top row. The header has no divider line, capsule, or boxed initials. Project details open inline with readable narrative, optional structured contributions, technology tags, optional media, and visible repository/demo links. Text-only projects use the full content width.
+- **Stack:** Existing semantic HTML, CSS, and vanilla JavaScript, with pinned Three.js r187, GSAP/ScrollTrigger 3.15.1, and Lenis 1.3.29 browser distributions. No framework migration or build step.
 
 ## Content and interaction guardrails
 

@@ -12,20 +12,21 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101820'/%3E%3Cpath d='M17 45V19h8v9h14v-9h8v26h-8v-9H25v9z' fill='%23F1F5F4'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=mobile-nav-clean-2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <nav class="site-nav" aria-label="Main navigation">
+  <header class="site-nav">
     <div class="shell nav-inner">
-      <a class="wordmark" href="#top" aria-label="Abdullah, home"><span class="wordmark-mark" aria-hidden="true">A</span><span>Abdullah</span></a>
-      <button class="menu-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu"><span class="menu-toggle-label">Menu</span><span class="menu-glyph" aria-hidden="true"><i></i><i></i></span></button>
-      <div class="nav-links" id="nav-links">
-        <a href="#work">Projects</a><a href="#about">About</a><a href="#certifications">Certifications</a><a href="#education">Education</a><a class="nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
-      </div>
+      <a class="wordmark" href="#top" aria-label="Abdullah, home"><span>Abdullah</span></a>
+      <nav class="nav-links hero-section-nav" id="nav-links" aria-label="Portfolio sections">
+        <a href="#work">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#certifications">Certifications</a><a href="#education">Education</a><a class="nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
+      </nav>
     </div>
-  </nav>
+  </header>
 
   <main id="main">
     <header class="hero" id="top">
@@ -38,17 +39,11 @@
           <div class="hero-actions"><a class="button button-primary" href="#work">Explore My Work <span aria-hidden="true">↗</span></a><a class="button button-secondary" href="resume.pdf" target="_blank" rel="noopener noreferrer">View résumé <span aria-hidden="true">↗</span></a></div>
           <p class="hero-focus" id="hero-focus">One problem, one idea, one experiment at a time.</p>
         </div>
-        <div class="system-panel" data-reveal aria-labelledby="system-title">
-          <div class="system-panel-top"><div><p class="system-kicker">How I explore</p><h2 id="system-title">Ideas into experiments</h2></div><span class="orbit-mark" aria-hidden="true"><span></span><span></span><span></span></span></div>
-          <div class="system-map" role="group" aria-label="Explore stages in a project workflow">
-            <svg class="system-wires" viewBox="0 0 560 250" preserveAspectRatio="none" aria-hidden="true"><path class="wire wire-muted" d="M90 126H470"/><path class="wire wire-active" d="M90 126H470"/><path class="wire wire-branch" d="M280 126C280 65 365 65 365 126"/></svg>
-            <button class="system-node is-selected" type="button" data-system-step="data" aria-pressed="true"><span class="node-icon node-data" aria-hidden="true"><i></i><i></i><i></i></span><span>Data</span></button>
-            <button class="system-node" type="button" data-system-step="models" aria-pressed="false"><span class="node-icon node-model" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Models</span></button>
-            <button class="system-node" type="button" data-system-step="apis" aria-pressed="false"><span class="node-icon node-api" aria-hidden="true">{ }</span><span>APIs</span></button>
-            <button class="system-node" type="button" data-system-step="deploy" aria-pressed="false"><span class="node-icon node-deploy" aria-hidden="true"><i></i><i></i><i></i></span><span>Deploy</span></button>
+        <div class="system-panel" aria-label="Interactive particle portrait">
+          <div class="system-map">
+            <img class="portrait-photo" src="./assets/particle-portrait.png" alt="" aria-hidden="true" decoding="async">
+            <canvas class="workflow-canvas" id="workflow-canvas" aria-hidden="true"></canvas>
           </div>
-          <p class="system-caption" id="system-caption" aria-live="polite">I explore data and look for useful patterns.</p>
-          <div class="system-panel-foot"><span>One project at a time</span><span class="system-foot-mark" aria-hidden="true"></span></div>
         </div>
       </div>
       <div class="shell hero-proof" id="hero-proof"><span>Data Science</span><span>Machine Learning</span><span>Generative AI</span><span>Agentic Systems</span></div>
@@ -132,7 +127,7 @@
     <section class="content-section section-dark" id="experience" aria-labelledby="experience-title"><div class="shell content-section-inner"><div class="section-heading"><div><p class="eyebrow" id="experience-eyebrow">Work and practice</p><h2 id="experience-title">Experience</h2></div></div><div id="experience-content"></div></div></section>
     <section class="content-section" id="achievements" aria-labelledby="achievements-title"><div class="shell content-section-inner"><div class="section-heading"><div><p class="eyebrow" id="achievements-eyebrow">Recognition</p><h2 id="achievements-title">Achievements</h2></div></div><div id="achievements-content"></div></div></section>
 
-    <footer class="contact-section" id="contact" aria-labelledby="contact-title"><div class="shell"><div class="contact-main" data-reveal><div><p class="eyebrow" id="contact-eyebrow">Get in touch</p><h2 id="contact-title">Let’s build something useful.</h2><p class="contact-location">Islamabad, Pakistan</p></div><div class="contact-actions"><button class="contact-copy" id="copy-email-btn" type="button" aria-label="Copy email address"><span id="email-text">abdullahizaq321@gmail.com</span><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button class="contact-copy" id="copy-phone-btn" type="button" aria-label="Copy phone number"><span id="phone-text">+92 332 5785998</span><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><span class="copy-status" id="copy-status" role="status" aria-live="polite"></span></div></div><div class="contact-bottom"><span class="copyright">© 2026 Abdullah</span><div class="social-links"></div></div></div></footer>
+    <footer class="contact-section" id="contact" aria-labelledby="contact-title"><div class="shell"><div class="contact-main" data-reveal><div><p class="eyebrow" id="contact-eyebrow">Get in touch</p><h2 id="contact-title">Let’s build something useful.</h2><p class="contact-location">Islamabad, Pakistan</p></div><div class="contact-actions"><div class="contact-email-row"><a class="contact-copy contact-email-link" id="contact-email-link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=abdullahizaq321%40gmail.com&amp;su=Hello%20Abdullah&amp;body=Hi%20Abdullah%2C%0A%0AI%27d%20like%20to%20get%20in%20touch%20about%3A%0A%0A%0ABest%2C%0A%5BYour%20name%5D" target="_blank" rel="noopener noreferrer" aria-label="Email Abdullah in Gmail"><span id="email-text">abdullahizaq321@gmail.com</span><svg class="email-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><button class="contact-copy contact-copy-email" id="copy-email-btn" type="button" aria-label="Copy email address"><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></div><button class="contact-copy" id="copy-phone-btn" type="button" aria-label="Copy phone number"><span id="phone-text">+92 332 5785998</span><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><span class="copy-status" id="copy-status" role="status" aria-live="polite"></span></div></div><div class="contact-bottom"><span class="copyright">© 2026 Abdullah</span><div class="social-links"></div></div></div></footer>
   </main>
   <nav class="story-rail" id="story-rail" aria-label="Portfolio sections"></nav>
   <dialog class="cert-preview-dialog" id="cert-preview-dialog" aria-labelledby="cert-preview-title">
@@ -145,6 +140,10 @@
   </dialog>
   <script src="supabase-config.js" defer></script>
   <script src="portfolio-content.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="script.js?v=mobile-nav-clean-1" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://unpkg.com/lenis@1.3.29/dist/lenis.min.js" defer></script>
+  <script src="motion.js" defer></script>
 </body>
 </html>
