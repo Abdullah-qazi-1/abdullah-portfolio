@@ -72,7 +72,70 @@ section{border-bottom:1px solid var(--line);padding:90px 0}h2{font-size:clamp(38
 @supports(interpolate-size:allow-keywords){details{interpolate-size:allow-keywords}details::details-content{block-size:0;opacity:0;overflow:hidden;transition:block-size .6s ease,opacity .55s,content-visibility .6s allow-discrete}details[open]::details-content{block-size:auto;opacity:1}}
 }
 .subjects div:before{content:'✦';color:var(--a);margin-right:10px;font-size:.8em}
-</style><body id="top">
+</style><style>@media(max-width:890px){
+ .grid,.card{grid-template-columns:minmax(0,1fr)}
+ .grid{gap:24px}
+ .card{border-radius:20px;overflow-wrap:anywhere}
+ .card .graphic{min-height:0;padding:clamp(14px,4vw,32px);align-items:center;border-bottom:1px solid var(--line)}
+ .card .demo{max-width:540px;padding:clamp(14px,4vw,24px);border-radius:14px;transform:none!important}
+ .demohead,.demofoot{letter-spacing:.5px;gap:8px;flex-wrap:wrap}
+ .demohead{padding-bottom:12px}
+ .demofoot{margin-top:14px}
+ .choose{margin:14px 0;gap:6px}
+ .choose button,.demofoot button{min-height:40px;padding:7px 11px}
+ .match{font-size:14px;gap:9px;margin-top:10px}
+ .match i{flex:0 0 30px;height:30px}
+ .card .copy{padding:clamp(18px,5vw,32px)}
+ .copy h3{font-size:clamp(24px,6.6vw,34px);line-height:1.16;text-wrap:balance;margin:10px 0 14px}
+ .copy p{font-size:15px;line-height:1.62}
+ .tags{margin-bottom:12px}
+ .card summary,.card .links a{padding-block:11px}
+ .card .links{margin-top:6px;gap:6px 22px}
+ .open .navlinks{max-height:calc(100dvh - 68px);overflow-y:auto}
+ .menu.toggle,.theme{min-width:40px;min-height:42px}
+}
+@media(max-width:760px){
+ .wrap{width:calc(100% - clamp(32px,9vw,64px))}
+ .hero{gap:0;grid-template-columns:54% 46%}
+ .hero .actions,.socials{flex-wrap:wrap}
+ .hero .actions a{min-height:44px}
+ .hero .face{pointer-events:auto}
+ .row{gap:12px}
+ h2{font-size:clamp(29px,8.45vw,42px);line-height:1.12;text-wrap:balance}
+ .chapter,.row,footer,.hero>div:first-child{overflow-wrap:anywhere}
+ .story>*,.skillgrid>*,.choices>*,.subjects>*,.stat a,.certs summary>*{min-width:0}
+ .choices,.subjects{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .choices button,.choices button[aria-pressed=true]{min-height:50px;line-height:1.35;flex-wrap:wrap;align-content:center}
+ .choices button small{display:none}
+ #skillpanel{padding:20px}
+ #skillpanel h3{font-size:25px}
+ .certs summary:hover{padding-left:0}
+ .certs summary b{font-size:17px}
+ .certs details>div{padding:0 0 18px}
+ footer .wrap{gap:18px}
+ .stat{gap:14px}
+}
+@media(max-width:620px){
+ .hero{grid-template-columns:minmax(0,1fr);padding:26px 0 24px}
+ .hero h1{font-size:clamp(46px,15vw,78px)}
+ .hero .face{position:relative;inset:auto;width:122%;height:auto;aspect-ratio:1672/941;justify-self:center;margin:18px 0 0}
+ .light .hero .face{transform:translateX(5%);margin:20px 0}
+ .hero .summary{font-size:15px;line-height:1.6}
+ .hero .lead{font-size:clamp(19px,5.5vw,24px)}
+ .stat strong{min-width:56px;font-size:26px}
+ .chapter,section{padding-block:40px}
+}
+@media(max-width:370px){
+ .hero .actions a{font-size:13px;gap:6px;padding:10px}
+ .subjects{grid-template-columns:1fr}
+ .demohead{font-size:10px}
+ .card .demo{padding:12px}
+ .card .graphic{padding:11px}
+ .brand{font-size:18px;gap:6px}
+ .right{gap:4px}
+}
+</style>
+<body id="top">
 <header><nav class="wrap"><a href="#top" class="brand"><svg viewBox="0 0 34 32" aria-hidden="true"><path d="M1 29 14 3h7L8 29zm12 0 10-20 10 20h-7l-3-6-3 6z" fill="currentColor"/></svg>Abdullah</a>
 <div class="navlinks"><a href="#work">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#learning">Education</a><a href="#credentials">Certifications</a><a href="#contact" class="menu">Contact</a></div><div class="right"><button class="theme" aria-label="Switch to light theme" title="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><a href="#contact" class="contact">Let’s talk ↗</a><button class="menu toggle" aria-label="Menu" aria-expanded="false">☰</button></div></nav><div class="progress"></div></header>
 <main><div class="intro"><div class="wrap hero"><div><div class="status"><i></i>Available for internships</div>
