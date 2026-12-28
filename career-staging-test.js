@@ -17,7 +17,8 @@ for(const [route,role,first] of [['','General','smart'],['ai-engineer/','AI Engi
  assert.equal(await page.locator('a.resume').getAttribute('target'),'_blank');
  assert.equal(await page.locator('a.resume').innerText(),'View CV');
  assert.equal(await page.locator('#portfolio-preloader').isVisible(),false);
- assert.ok(await page.locator('#cards .card').count()>=3);
+ assert.equal(await page.locator('#cards .card').count(),['General','AI Engineer'].includes(role)?4:3);
+ assert.equal(await page.getByRole('heading',{name:'Qazterion',exact:true}).count(),0);
  const color=await page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--bg').trim());
  if(!rootStyle)rootStyle=color;else assert.equal(color,rootStyle,'shared dark theme');
  assert.ok(await page.locator('.face .portrait-photo').count());
@@ -54,7 +55,7 @@ assert.equal(await page.locator('#cards img').count(),0);
 await page.getByRole('button',{name:'View screenshots ↗',exact:true}).click();assert.ok(await page.getByRole('dialog',{name:'Test gallery screenshots'}).isVisible());await page.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.getByRole('dialog',{name:'Test gallery screenshots'}).isVisible(),false);
 console.log('role overrides and separate screenshot dialog passed');
 const fallback=await browser.newPage();await fallback.route('**/rest/v1/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));await fallback.route('**/storage/v1/object/sign/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));
-await fallback.goto(base+'/ai-engineer/');await fallback.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const a=s.collections.profiles.find(p=>p.slug==='ai-ml');s.__remote=true;s.singletons.resume.roles={'ai-ml':{assetId:'cv1'}};s.collections.media=[{id:'cv1',role:'resume',itemId:a.id,storagePath:'test/role.pdf'}];localStorage.setItem('career-public-snapshot-v1',JSON.stringify(s));});await fallback.goto(base+'/ai-engineer/?cv=1');await fallback.getByRole('link',{name:'Open general CV ↗'}).waitFor();await fallback.close();
+await fallback.goto(base+'/ai-engineer/');await fallback.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const a=s.collections.profiles.find(p=>p.slug==='ai-ml');s.__remote=true;s.singletons.resume.roles={'ai-ml':{assetId:'cv1'}};s.collections.media=[{id:'cv1',role:'resume',itemId:a.id,storagePath:'test/role.pdf'}];localStorage.setItem('career-public-snapshot-v2',JSON.stringify(s));});await fallback.goto(base+'/ai-engineer/?cv=1');await fallback.getByRole('link',{name:'Open general CV ↗'}).waitFor();await fallback.close();
 await page.goto(base+'/admin/');await page.locator('#auth-gate').waitFor({state:'visible'});await page.route('**/supabase-config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.PORTFOLIO_SUPABASE_CONFIG={url:"",publishableKey:""};'}));await page.reload();await page.locator('#auth-gate').waitFor({state:'hidden'});
 await page.getByRole('button',{name:'Website Preview'}).click();await page.locator('#website-preview-frame').waitFor();await page.frameLocator('#website-preview-frame').locator('h1').waitFor();assert.equal(await page.frameLocator('#website-preview-frame').locator('h1').innerText(),'Abdullah.');console.log('shared template inside admin preview passed');
 await page.getByRole('button',{name:'Resume Manager'}).click();await page.locator('.role-cv-input').first().setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n% test fixture only')});await page.getByText('sample.pdf',{exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Preview PDF',exact:true}).getAttribute('target'),'_blank');

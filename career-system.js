@@ -19,16 +19,16 @@ function link(t,url,cls){const u=safeLink(url);if(!u)return null;const n=text('a
 const add=(p,c)=>{if(c)p.append(c)};
 const oldNodes=new Map([...mount.querySelectorAll('.card')].map(el=>[el.id,el]));
 const sources={
- smart:'smartreco-behavioral-ai-agent',freight:'spotter-freight-rate-ml',care:'agentcare-ai-patient-coordination',detect:'phishing-detection-mlops',qaz:'qazterion-agent'
+ smart:'smartreco-behavioral-ai-agent',freight:'spotter-freight-rate-ml',care:'agentcare-ai-patient-coordination',detect:'phishing-detection-mlops'
 };
 function legacyId(project){const url=String(project.github||'').toLowerCase();return Object.keys(sources).find(k=>url.includes(sources[k]))||(url.includes('end-to-end-mloops-project')?'detect':null);}
 function chooseProfile(snapshot,id){const profiles=snapshot.collections.profiles||[];const wanted=aliases[id]||id||requested();return profiles.find(p=>p.id===wanted)||profiles.find(p=>p.slug===wanted)||null}
 function assigned(snapshot,profile){const c=snapshot.collections;if(!profile)return [];return (c.profileProjects||[]).filter(a=>a.profileId===profile.id&&a.visible!==false).sort((a,b)=>(a.order||0)-(b.order||0)).map(a=>{const p=(c.projects||[]).find(x=>x.id===a.projectId&&x.status!=='draft'&&x.visible!==false);return p?{...p,description:profile.projectOverrides?.[p.id]||p.description}:null}).filter(Boolean)}
 function generalProjects(snapshot){const projects=(snapshot.collections.projects||[]).filter(p=>p.status!=='draft'&&p.visible!==false);const ids=snapshot.singletons.homepage?.generalProjectIds||[];if(ids.length){return ids.map(id=>projects.find(p=>p.id===id)).filter(Boolean).slice(0,5)}
- const keys=['smart','freight','care','detect','qaz'];return [...projects].sort((a,b)=>{const ai=keys.indexOf(legacyId(a)),bi=keys.indexOf(legacyId(b));return (ai<0?999:ai)-(bi<0?999:bi)||(a.order||0)-(b.order||0)}).slice(0,5)}
+ const keys=['smart','freight','care','detect'];return [...projects].sort((a,b)=>{const ai=keys.indexOf(legacyId(a)),bi=keys.indexOf(legacyId(b));return (ai<0?999:ai)-(bi<0?999:bi)||(a.order||0)-(b.order||0)}).slice(0,5)}
 function bundledSnapshot(){if(!window.PORTFOLIO_INITIAL_DATA)return null;const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const c=s.collections;
  if(!c.projects.some(p=>legacyId(p)==='freight'))c.projects.push({id:'freight-static',title:'Freight Rate Prediction',category:'Regression and model evaluation',description:'A CatBoost model that estimates truckload prices from routes, equipment, dates and weight.',details:'Evaluated on later shipments with a time-based holdout. Tuned CatBoost reduced MAE from $143.18 to $133.09 (7%), with holdout R² of 0.8235.',technologies:['Python','CatBoost','pandas','Model evaluation'],github:'https://github.com/Abdullah-qazi-1/spotter-freight-rate-ml',status:'published'});
- const ordering={'ai-ml':['smart','care','qaz','detect','freight'],'data-science':['freight','detect','smart'],'data-analytics':['freight','detect','smart']};
+ const ordering={'ai-ml':['smart','care','detect','freight'],'data-science':['freight','detect','smart'],'data-analytics':['freight','detect','smart']};
  c.profileProjects=c.profiles.flatMap(p=>(ordering[p.slug]||[]).map(k=>c.projects.find(x=>legacyId(x)===k)).filter(Boolean).map((project,order)=>({profileId:p.id,projectId:project.id,order,visible:true})));
  // Existing public demo URL remains available even before the remote CMS responds.
  const ag=c.projects.find(p=>legacyId(p)==='care');if(ag){ag.github='https://github.com/Abdullah-qazi-1/agentcare-ai-patient-coordination';ag.demo='https://drive.google.com/file/d/1LkAwLvk5h72r-1uE6hNrwLHmdJ8nACqj/view'}
@@ -135,7 +135,7 @@ async function loadPublished(){
  if(!config?.url||!config?.publishableKey||new URLSearchParams(location.search).has('portfolio-preview'))return;
  const paths={profiles:'profiles',projects:'projects',assignments:'project_assignments',skills:'skills',skillAssignments:'profile_skill_assignments',experience:'experience',education:'education',certifications:'certifications',achievements:'achievements',settings:'settings',media:'media'};
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);
- try{const all=Object.fromEntries(await Promise.all(Object.entries(paths).map(async ([k,v])=>{const resp=await fetch(config.url.replace(/\/$/,'')+'/rest/v1/portfolio_public_'+v+'?select=*',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey},signal:ctrl.signal});if(!resp.ok)throw new Error('Public snapshot unavailable');const rows=await resp.json();if(!Array.isArray(rows))throw new Error('Invalid data');return [k,rows]})));let snapshot=publicSnapshot(all);if(snapshot){try{localStorage.setItem('career-public-snapshot-v1',JSON.stringify(snapshot))}catch(_){}render(snapshot)}}catch(err){/* keep the bundled static or cached published snapshot; nothing is cleared */}finally{clearTimeout(timer)}
+ try{const all=Object.fromEntries(await Promise.all(Object.entries(paths).map(async ([k,v])=>{const resp=await fetch(config.url.replace(/\/$/,'')+'/rest/v1/portfolio_public_'+v+'?select=*',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey},signal:ctrl.signal});if(!resp.ok)throw new Error('Public snapshot unavailable');const rows=await resp.json();if(!Array.isArray(rows))throw new Error('Invalid data');return [k,rows]})));let snapshot=publicSnapshot(all);if(snapshot){try{localStorage.setItem('career-public-snapshot-v2',JSON.stringify(snapshot))}catch(_){}render(snapshot)}}catch(err){/* keep the bundled static or cached published snapshot; nothing is cleared */}finally{clearTimeout(timer)}
 }
 
 
@@ -162,7 +162,7 @@ initAnalytics();
 const fallback=bundledSnapshot();
 if(!isPreview){
  if(fallback)render(fallback);
- try{const cached=JSON.parse(localStorage.getItem('career-public-snapshot-v1')||'null');if(cached?.__remote)render(cached)}catch(_){}
+ try{const cached=JSON.parse(localStorage.getItem('career-public-snapshot-v2')||'null');if(cached?.__remote)render(cached)}catch(_){}
  window.portfolioContentReady=loadPublished().then(async()=>{if(!cvRequest||!isRole)return;const p=chooseProfile(currentSnapshot||fallback),slug=p?.slug;const cv=currentSnapshot?.singletons?.resume?.roles?.[slug],asset=(currentSnapshot?.collections?.media||[]).find(a=>a.id===cv?.assetId&&a.role==='resume'&&a.itemId===p?.id);if(!asset){location.replace('/resume.pdf');return}try{location.replace(await signAsset(asset.storagePath))}catch(_){const note=make('div','wrap');note.setAttribute('role','status');note.append(text('p','The role CV is temporarily unavailable.'));add(note,link('Open general CV ↗','/resume.pdf','resume'));main.prepend(note)}})
 }else if(fallback)render(fallback);
 })();
