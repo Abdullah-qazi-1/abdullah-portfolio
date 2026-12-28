@@ -1,9 +1,31 @@
 const assert=require("node:assert/strict");
 const fs=require('node:fs');const vm=require('node:vm');const ctx={window:{}};vm.runInNewContext(fs.readFileSync('admin/supabase-adapter.js','utf8'),ctx);const prototype=ctx.window.SupabasePortfolioAdapter.prototype;const draft={publishedRevisionId:null,collections:{projects:[{id:'fixture'}]},singletons:{},publishedSnapshot:{collections:{projects:[{id:'fixture'}]},singletons:{}},dirty:false};assert.equal(prototype.workflowStatus.call(draft).changed,true);assert.equal(prototype.workflowStatus.call(draft).canDiscard,false);console.log('first published revision readiness validated');
 
+const seoRoutes=[['index.html','/'],['ai-engineer/index.html','/ai-engineer/'],['data-scientist/index.html','/data-scientist/'],['data-analyst/index.html','/data-analyst/']];
+const seoTitles=new Set();
+for(const [file,route] of seoRoutes){
+ const src=fs.readFileSync(file,'utf8'),title=src.match(/<title>(.*?)<\/title>/)[1],expected='https://abdullahqazi.is-a.dev'+route;
+ assert.ok(title.includes('Abdullah')&&title.includes('Air University'));seoTitles.add(title);
+ assert.ok(src.includes('<link rel="canonical" href="'+expected+'">'));
+ assert.ok(src.includes('<meta property="og:url" content="'+expected+'">')&&src.includes('name="twitter:card"'));
+ const structured=JSON.parse(src.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+ const profile=structured['@graph'].find(x=>x['@type']==='ProfilePage');
+ assert.equal(profile.url,expected);assert.equal(profile.mainEntity.name,'Abdullah');assert.equal(profile.mainEntity.affiliation.name,'Air University');assert.equal(profile.mainEntity.address.addressLocality,'Islamabad');
+ assert.ok(src.includes('src="/assets/abdullah-portrait.webp"'));assert.ok(!src.includes('data:image/webp;base64'));
+ assert.equal((src.match(/class="card seo-fallback"/g)||[]).length,['/','/ai-engineer/'].includes(route)?4:3);
+ assert.ok(!src.includes('qazterion'));assert.ok(src.includes('View CV</a>'));assert.ok(src.length<100000,'lean initial HTML');
+}
+assert.equal(seoTitles.size,4);
+for(const asset of ['assets/abdullah-portrait.webp','assets/abdullah-social.jpg','assets/favicon.svg'])assert.ok(fs.statSync(asset).size>0);
+assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync('assets/abdullah-portrait.webp')).digest('hex'),'ada0992336a34f720ba616f9baf0773d2749e869b70800d68a9eada8e30f1853','portrait bytes unchanged');
+assert.ok(fs.readFileSync('admin/index.html','utf8').includes('noindex, nofollow'));
+console.log('Unique SEO titles, canonical URLs, ProfilePage markup, social metadata and static projects validated');
 const {chromium}=require('playwright');
 (async()=>{
 const browser=await chromium.launch({headless:true}),base='http://127.0.0.1:8765';
+const plain=await browser.newPage({javaScriptEnabled:false});
+for(const [,route] of seoRoutes){await plain.goto(base+route);assert.equal(await plain.locator('#cards .seo-fallback').count(),['/','/ai-engineer/'].includes(route)?4:3);assert.ok(await plain.locator('#cards .seo-fallback').first().isVisible());}
+await plain.close();console.log('Project text and links visible with JavaScript disabled');
 const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
 await page.route('**/rest/v1/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
 let rootStyle;
@@ -23,6 +45,7 @@ for(const [route,role,first] of [['','General','smart'],['ai-engineer/','AI Engi
  const color=await page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--bg').trim());
  if(!rootStyle)rootStyle=color;else assert.equal(color,rootStyle,'shared dark theme');
  assert.ok(await page.locator('.face .portrait-photo').count());
+ assert.equal(await page.locator('.face .portrait-photo').evaluate(el=>el.naturalWidth),1672);
  assert.ok(await page.locator('.card .graphic .demo').count());
  if(role!=='General')assert.ok((await page.locator('.hero .lead').innerText()).includes(role));
  assert.equal(await page.locator('#cards .card img:not(.image-cover img)').count(),0);

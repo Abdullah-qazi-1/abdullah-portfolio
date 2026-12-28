@@ -1,2 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://abdullahqazi.is-a.dev/</loc></url><url><loc>https://abdullahqazi.is-a.dev/ai-engineer/</loc></url><url><loc>https://abdullahqazi.is-a.dev/data-scientist/</loc></url><url><loc>https://abdullahqazi.is-a.dev/data-analyst/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://abdullahqazi.is-a.dev/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://abdullahqazi.is-a.dev/ai-engineer/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://abdullahqazi.is-a.dev/data-scientist/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://abdullahqazi.is-a.dev/data-analyst/</loc><lastmod>2026-12-28</lastmod></url>
+</urlset>
