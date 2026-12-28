@@ -28,7 +28,7 @@ function generalProjects(snapshot){const projects=(snapshot.collections.projects
  const keys=['smart','freight','care','detect','qaz'];return [...projects].sort((a,b)=>{const ai=keys.indexOf(legacyId(a)),bi=keys.indexOf(legacyId(b));return (ai<0?999:ai)-(bi<0?999:bi)||(a.order||0)-(b.order||0)}).slice(0,5)}
 function bundledSnapshot(){if(!window.PORTFOLIO_INITIAL_DATA)return null;const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const c=s.collections;
  if(!c.projects.some(p=>legacyId(p)==='freight'))c.projects.push({id:'freight-static',title:'Freight Rate Prediction',category:'Regression and model evaluation',description:'A CatBoost model that estimates truckload prices from routes, equipment, dates and weight.',details:'Evaluated on later shipments with a time-based holdout. Tuned CatBoost reduced MAE from $143.18 to $133.09 (7%), with holdout R² of 0.8235.',technologies:['Python','CatBoost','pandas','Model evaluation'],github:'https://github.com/Abdullah-qazi-1/spotter-freight-rate-ml',status:'published'});
- const ordering={'ai-ml':['smart','care','qaz','detect','freight'],'data-science':['freight','detect','smart','care'],'data-analytics':['freight','detect','smart']};
+ const ordering={'ai-ml':['smart','care','qaz','detect','freight'],'data-science':['freight','detect','smart'],'data-analytics':['freight','detect','smart']};
  c.profileProjects=c.profiles.flatMap(p=>(ordering[p.slug]||[]).map(k=>c.projects.find(x=>legacyId(x)===k)).filter(Boolean).map((project,order)=>({profileId:p.id,projectId:project.id,order,visible:true})));
  // Existing public demo URL remains available even before the remote CMS responds.
  const ag=c.projects.find(p=>legacyId(p)==='care');if(ag){ag.github='https://github.com/Abdullah-qazi-1/agentcare-ai-patient-coordination';ag.demo='https://drive.google.com/file/d/1LkAwLvk5h72r-1uE6hNrwLHmdJ8nACqj/view'}
@@ -54,7 +54,7 @@ function projectCard(p,i){
  const legacy=legacyId(p);const existing=legacy&&oldNodes.get(legacy);const article=existing||make('article','card');
  article.hidden=false;article.id=legacy||'project-'+String(p.id||i).replace(/[^a-z0-9_-]/gi,'-');article.dataset.project=String(p.id||'');
  let graphic=article.querySelector('.graphic'),copy=article.querySelector('.copy');
- if(!graphic){graphic=make('div','graphic');const demo=make('div','demo');const head=make('div','demohead');head.append(text('b',p.category||p.title));demo.append(head,text('div',p.description||p.title,'resultline'),text('div','Project overview','demofoot'));graphic.append(demo);article.append(graphic)}
+ if(!graphic){graphic=make('div','graphic');const demo=make('div','demo');const head=make('div','demohead');head.append(text('b',p.category||p.title));demo.append(head,text('div',p.title||'Project','resultline'),text('div','Project overview','demofoot'));graphic.append(demo);article.append(graphic)}
  // Preserve the supplied animated graphics for the four established projects. Other projects may use a selected cover.
  if(!existing&&(p.cover?.storagePath||safeLink(p.cover?.url))){const image=make('img');image.alt=p.cover?.alt||p.title+' concept cover';image.loading='lazy';image.hidden=true;image.addEventListener('load',()=>{graphic.classList.add('image-cover');graphic.replaceChildren(image);image.hidden=false});const u=safeLink(p.cover?.url);if(u)image.src=u;else signAsset(p.cover.storagePath).then(url=>image.src=url).catch(()=>{});}
  if(!copy){copy=make('div','copy');article.append(copy)}

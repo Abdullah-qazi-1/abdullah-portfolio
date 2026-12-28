@@ -30,7 +30,7 @@ await page.goto(base+'/?profile=data-science');assert.ok((await page.locator('.h
 await page.goto(base+'/');for(const id of ['smart','freight','care','detect'])assert.equal(await page.locator('#'+id).count(),1);
 await page.getByRole('button',{name:'Switch to light theme'}).click();assert.ok(await page.locator('body.light').count());await page.getByRole('button',{name:'Switch to dark theme'}).click();
 await page.goto(base+'/ai-engineer/');const fixture=await page.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const a=s.collections.profiles.find(p=>p.slug==='ai-ml');s.collections.projects=[{id:'bare',title:'Minimal project',status:'published'},{id:'shots',title:'Test gallery',status:'published',screenshots:[{url:'https://example.com/image.png',alt:'Test screenshot'}]}];s.collections.profileProjects=[{profileId:a.id,projectId:'bare',visible:true},{profileId:a.id,projectId:'shots',visible:true}];a.projectOverrides={bare:'Role-specific evidence fixture'};window.renderCareerSnapshot(s,a.id);return a.id});
-await page.getByText('Role-specific evidence fixture',{exact:true}).waitFor();
+await page.locator('.card .copy p').filter({hasText:'Role-specific evidence fixture'}).waitFor();
 const minimal=page.locator('.card').filter({has:page.getByRole('heading',{name:'Minimal project',exact:true})});
 assert.equal(await minimal.locator('.copy details,.copy .links,.copy .tags,.copy img').count(),0);
 assert.equal(await page.locator('#cards img').count(),0);
