@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const fs=require('node:fs');const vm=require('node:vm');const ctx={window:{}};vm.runInNewContext(fs.readFileSync('admin/supabase-adapter.js','utf8'),ctx);const prototype=ctx.window.SupabasePortfolioAdapter.prototype;const draft={publishedRevisionId:null,collections:{projects:[{id:'fixture'}]},singletons:{},publishedSnapshot:{collections:{projects:[{id:'fixture'}]},singletons:{}},dirty:false};assert.equal(prototype.workflowStatus.call(draft).changed,true);assert.equal(prototype.workflowStatus.call(draft).canDiscard,false);console.log('first published revision readiness validated');
 const {chromium}=require("playwright");
 (async()=>{const browser=await chromium.launch({headless:true});const base='http://127.0.0.1:8765';
 const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
