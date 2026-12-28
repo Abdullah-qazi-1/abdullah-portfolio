@@ -5,15 +5,20 @@ const ids={'ai-ml-engineer':'ai-ml','data-scientist':'data-science','data-analys
 const label={'ai-ml':'AI Engineer','data-science':'Data Scientist','data-analytics':'Data Analyst'};
 const container=document.getElementById('career-content'), isRole=!!container;
 const config=window.PORTFOLIO_SUPABASE_CONFIG;
+const cvRequest=new URLSearchParams(location.search).get('cv')==='1';
+// Legacy static HTML résumé links also open separately.
+document.querySelectorAll('a[href$="resume.pdf"]').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'});
+let currentSnapshot=null;
 const requested=()=>new URLSearchParams(location.search).get('profile')||Object.keys(routes).find(s=>location.pathname.replace(/\/$/,'').endsWith('/'+routes[s]))||null;
 const text=(tag,value,cls)=>{const n=document.createElement(tag);n.textContent=String(value||'');if(cls)n.className=cls;return n};
 const safeLink=(raw)=>{try{const u=new URL(raw,location.origin);if(u.protocol==='https:'||u.origin===location.origin&&u.protocol==='http:')return u.href}catch(_){}return null};
-function link(t,url,cls){const u=safeLink(url);if(!u)return null;const n=text('a',t,cls);n.href=u;return n}
+function link(t,url,cls){const u=safeLink(url);if(!u)return null;const n=text('a',t,cls);n.href=u;if(cls==='career-button'){n.target='_blank';n.rel='noopener noreferrer'}return n}
 function add(parent,child){if(child)parent.append(child)}
 function make(tag,cls){const n=document.createElement(tag);if(cls)n.className=cls;return n}
 function chooseProfile(snapshot,id){const profiles=snapshot.collections.profiles||[];return profiles.find(p=>p.id===id)||profiles.find(p=>p.slug===id)||profiles.find(p=>p.slug===requested())||profiles.find(p=>p.id===snapshot.singletons?.homepage?.activeProfileId)||profiles[0]}
 function assigned(snapshot,profile){const c=snapshot.collections;if(!profile)return [];return (c.profileProjects||[]).filter(a=>a.profileId===profile.id&&a.visible!==false).sort((a,b)=>(a.order||0)-(b.order||0)).map(a=>{const p=(c.projects||[]).find(x=>x.id===a.projectId&&x.status!=='draft');return p?{...p,description:a.description||p.description}:null}).filter(Boolean)}
-function card(p){const article=make('article','career-card'); const cover=p.cover?.url&&safeLink(p.cover.url);if(cover){const img=make('img','career-cover');img.src=cover;img.alt=p.cover.alt||p.title+' cover';img.loading='lazy';article.append(img)}
+async function signAsset(path){if(!config?.url||!config?.publishableKey||typeof path!=='string')throw new Error('Asset unavailable');const endpoint=config.url.replace(/\/$/,'')+'/storage/v1/object/sign/'+encodeURIComponent(config.bucket||'portfolio-assets')+'/'+path.split('/').map(encodeURIComponent).join('/');const r=await fetch(endpoint,{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});if(!r.ok)throw new Error('File unavailable');const j=await r.json(), raw=j.signedURL||j.signedUrl;if(!raw)throw new Error('No file URL');const full=raw.startsWith('https://')?raw:config.url.replace(/\/$/,'')+'/storage/v1'+raw;const safe=safeLink(full);if(!safe||new URL(safe).origin!==new URL(config.url).origin)throw new Error('Unexpected file URL');return safe}
+function card(p){const article=make('article','career-card');const cover=p.cover?.url&&safeLink(p.cover.url), storagePath=p.cover?.storagePath;if(cover||storagePath){const img=make('img','career-cover');img.alt=p.cover.alt||p.title+' cover';img.loading='lazy';img.hidden=!cover;if(cover)img.src=cover;else signAsset(storagePath).then(url=>{img.src=url;img.hidden=false}).catch(()=>{});article.append(img)}
 article.append(text('div',p.category,'career-kicker'),text('h3',p.title),text('p',p.description));
 if(p.details){const d=make('details');d.append(text('summary','Project evidence and approach'),text('p',p.details));article.append(d)}
 const tech=make('div','career-tags');(Array.isArray(p.technologies)?p.technologies:[]).forEach(t=>tech.append(text('span',t)));article.append(tech);
@@ -21,9 +26,10 @@ const actions=make('div','career-links');add(actions,link('Source code ↗',p.gi
 return article}
 function section(root,title,items,render){if(!items.length)return;const sec=make('section','career-section');sec.append(text('h2',title));const grid=make('div','career-grid');items.forEach(p=>grid.append(render(p)));sec.append(grid);root.append(sec)}
 function render(snapshot,id){
- if(!snapshot?.collections||!snapshot.singletons)return;const c=snapshot.collections,p=chooseProfile(snapshot,id);
+ if(!snapshot?.collections||!snapshot.singletons)return;currentSnapshot=snapshot;const c=snapshot.collections,p=chooseProfile(snapshot,id);
  if(isRole&&p){container.replaceChildren();const slug=p.slug||ids[p.id]||requested(),head=make('section','career-hero');head.append(text('div','Career profile • Abdullah','career-kicker'),text('h1',label[slug]||p.name),text('p',p.intro||'BS Data Science student · Islamabad, Pakistan'));
- const cv=snapshot.singletons.resume?.roles?.[slug];const actions=make('div','career-links');add(actions,link(cv?.url?'Download role-specific CV ↗':'Download general CV ↗',cv?.url||'/resume.pdf','career-button'));add(actions,link('Main portfolio ↗','/'));head.append(actions);container.append(head);
+ const cv=snapshot.singletons.resume?.roles?.[slug],cvAsset=(c.media||[]).find(a=>a.id===cv?.assetId&&a.role==='resume'&&a.itemId===p.id);const actions=make('div','career-links');const previewFile=(c.media||[]).find(a=>a.id===cv?.assetId)?.url||cv?.localUrl;
+ if(new URLSearchParams(location.search).has('portfolio-preview')&&previewFile){const a=text('a','Preview role CV ↗','career-button');a.href=previewFile;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}else add(actions,link(cvAsset?'Download role-specific CV ↗':'Download general CV ↗',cvAsset?'/'+routes[slug]+'/?cv=1':'/resume.pdf','career-button'));add(actions,link('Main portfolio ↗','/'));head.append(actions);container.append(head);
  const projects=assigned(snapshot,p);section(container,'Selected projects',projects,card);
  if(!projects.length){const sec=make('section','career-section');sec.append(text('h2','Selected projects'),text('p','Role-specific project evidence will appear here when published.'));container.append(sec)}
  const skills=(c.profileSkills||[]).filter(x=>x.profileId===p.id&&x.visible!==false).sort((a,b)=>(a.order||0)-(b.order||0)).map(a=>(c.skills||[]).find(s=>s.id===a.skillId)).filter(Boolean);
@@ -43,10 +49,8 @@ function publicSnapshot(all){
  if(versions.size!==1)throw new Error('Mixed published revisions');
  function map(rows,key){return rows.map(r=>({...r.payload,id:r[key],slug:r.slug||r.payload?.slug,order:r.sort_order}))}
  const settings=Object.fromEntries(all.settings.map(r=>[r.setting_key,r.payload]));
- const projects=map(all.projects,'project_id');for(const p of projects){
-  const assets=all.media.filter(a=>a.item_id===p.id&&a.role==='cover');if(assets[0]&&config?.url){const a=assets[0];p.cover={url:config.url.replace(/\/$/,'')+'/storage/v1/object/public/portfolio-assets/'+a.storage_path.split('/').map(encodeURIComponent).join('/'),alt:a.alt_text}}
- }
- return {__remote:true,collections:{projects,profiles:map(profiles,'profile_id'),profileProjects:all.assignments.map(r=>({profileId:r.profile_id,projectId:r.project_id,order:r.sort_order,presentation:r.presentation,visible:true})),skills:map(all.skills,'item_id'),profileSkills:all.skillAssignments.map(r=>({profileId:r.profile_id,skillId:r.skill_id,order:r.sort_order,visible:true})),education:map(all.education,'item_id'),experience:map(all.experience,'item_id'),certifications:map(all.certifications,'item_id'),achievements:map(all.achievements,'item_id')},singletons:settings};
+ const projects=map(all.projects,'project_id');for(const p of projects){const a=all.media.find(a=>a.item_id===p.id&&a.role==='project_cover');p.cover=a?{storagePath:a.storage_path,alt:a.alt_text}:null;}
+ return {__remote:true,collections:{projects,profiles:map(profiles,'profile_id'),profileProjects:all.assignments.map(r=>({profileId:r.profile_id,projectId:r.project_id,order:r.sort_order,presentation:r.presentation,visible:true})),skills:map(all.skills,'item_id'),profileSkills:all.skillAssignments.map(r=>({profileId:r.profile_id,skillId:r.skill_id,order:r.sort_order,visible:true})),education:map(all.education,'item_id'),experience:map(all.experience,'item_id'),certifications:map(all.certifications,'item_id'),achievements:map(all.achievements,'item_id'),media:all.media.map(a=>({id:a.id,role:a.role,itemId:a.item_id,storagePath:a.storage_path,fileName:a.file_name}))},singletons:settings};
 }
 async function loadPublished(){
  if(!config?.url||!config?.publishableKey||new URLSearchParams(location.search).has('portfolio-preview'))return;
@@ -58,6 +62,8 @@ if(!new URLSearchParams(location.search).has('portfolio-preview')){
  try{const cached=JSON.parse(localStorage.getItem('career-public-snapshot-v1')||'null');if(cached?.__remote)render(cached)}catch(_){}
  if(window.PORTFOLIO_INITIAL_DATA && isRole && !container.querySelector('.career-hero'))render(window.PORTFOLIO_INITIAL_DATA);
  if(!isRole&&requested()&&routes[requested()]){location.replace('/'+routes[requested()]+'/');return}
- loadPublished()
+ loadPublished().then(async()=>{if(!cvRequest||!isRole)return;const p=chooseProfile(currentSnapshot||window.PORTFOLIO_INITIAL_DATA),slug=p?.slug;const cv=currentSnapshot?.singletons?.resume?.roles?.[slug],asset=(currentSnapshot?.collections?.media||[]).find(a=>a.id===cv?.assetId&&a.role==='resume'&&a.itemId===p?.id);
+ if(!asset){location.replace('/resume.pdf');return}try{location.replace(await signAsset(asset.storagePath))}catch(_){const note=text('p','The role CV is temporarily unavailable. The general CV remains available.');container.prepend(note)}
+ })
 }else if(window.PORTFOLIO_INITIAL_DATA&&isRole)render(window.PORTFOLIO_INITIAL_DATA);
 })();
