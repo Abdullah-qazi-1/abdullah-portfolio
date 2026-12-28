@@ -454,6 +454,30 @@ SupabasePortfolioAdapter.prototype._linkRevisionMedia = async function (assetId,
     return value;
   };
 
+  // Store a role PDF as a private asset referenced only by the current draft.
+  SupabasePortfolioAdapter.prototype.setRoleResume = async function (profile, file) {
+    if (!profile || !profile.id || !profile.slug) throw new Error('Choose a career page first.');
+    var previous = clone(this.singletons.resume || {});
+    var old = (previous.roles || {})[profile.slug];
+    var asset = (await this.addMedia([file]))[0];
+    var ref = await this._linkRevisionMedia(asset.id, 'resume', profile.id, 0, profile.name + ' résumé');
+    var next = clone(previous);
+    next.roles = next.roles || {};
+    next.roles[profile.slug] = { assetId: asset.id, fileName: asset.name, updatedAt: new Date().toISOString() };
+    try { await this.setSingleton('resume', next); }
+    catch (error) {
+      this.singletons.resume = previous;
+      await this.client.from('revision_media').delete().eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('id', ref.data.id);
+      throw error;
+    }
+    // Remove old draft reference, not the prior published asset or historical revision.
+    if (old && old.assetId) {
+      var removal = await this.client.from('revision_media').delete().eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('item_id', profile.id).eq('role','resume').eq('asset_id',old.assetId);
+      if (removal.error) throw new Error('CV saved to draft; previous draft asset could not be unlinked. Review before publishing.');
+    }
+    return asset;
+  };
+
   SupabasePortfolioAdapter.prototype.recent = async function () { return this.history.slice(0, 8); };
 
   SupabasePortfolioAdapter.prototype.addMedia = async function (files) {

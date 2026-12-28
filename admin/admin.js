@@ -517,17 +517,27 @@
   }
 
   async function renderMedia() {
-    var items = await service.list('media');
+    var items = (await service.list('media')).filter(item=>String(item.type||'').startsWith('image/'));
     var cards = items.length ? '<div class="media-grid">' + items.map(function (item) { var badge = item.isTemporary !== false ? '<span class="status status-draft" style="margin-top:4px">Temporary session upload</span>' : '<span class="status status-published" style="margin-top:4px">Persistent asset</span>'; return '<article class="card media-card"><div class="media-image"><img src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(item.name) + '"></div><div class="media-meta"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + item.width + ' × ' + item.height + ' pixels, ' + niceBytes(item.size) + '</small>' + badge + '<div class="media-actions"><label>Replace<input type="file" class="replace-media-input" data-id="' + escapeHtml(item.id) + '" accept="image/*" hidden></label><button type="button" data-action="delete-media" data-id="' + escapeHtml(item.id) + '">Delete</button></div></div></article>'; }).join('') + '</div>' : '<section class="card table-empty"><span class="empty-icon">▧</span><h3>Your library is ready for images</h3><p>Add project covers, screenshots, and other portfolio images. Previews and dimensions are available in this session only.</p><label class="button button-primary">Upload images<input type="file" class="media-upload-input" accept="image/*" multiple hidden></label></section>';
     var toolbar = items.length ? '<div class="module-toolbar"><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="media-search" placeholder="Search your images" aria-label="Search your images"></label><span class="muted">' + items.length + (items.length === 1 ? ' image' : ' images') + ' in this session</span></div>' : '';
     return pageHeading('Media Library', 'Upload, preview, replace, and organize portfolio images.', items.length ? '<label class="button button-primary">Upload images<input type="file" class="media-upload-input" accept="image/*" multiple hidden></label>' : '') + toolbar + cards + '<p class="field-help" style="margin-top:12px">Uploaded files use temporary browser object URLs and are cleared when this session ends.</p>';
   }
 
   async function renderResume() {
-    var resume = await service.getSingleton('resume');
-    var adminResumeUrl = resume.url === 'resume.pdf' ? '../resume.pdf' : resume.url;
-    var iframe = adminResumeUrl ? '<iframe title="Résumé PDF preview" src="' + escapeHtml(adminResumeUrl) + '"></iframe>' : '<div class="pdf-empty"><strong>No résumé selected</strong><span>Choose a PDF to preview it in this session.</span></div>';
-    return pageHeading('Résumé Manager', 'Preview the current résumé and stage a replacement PDF.') + '<div class="resume-layout"><section class="card resume-info"><span class="resume-file-icon">PDF</span><h2>' + escapeHtml(resume.fileName) + '</h2><p>' + (resume.isTemporary ? 'Selected for this session only. The website file remains unchanged.' : 'Current website file. Replacements are previewed locally and are not uploaded.') + '</p><div class="field"><label for="resume-upload">Choose replacement PDF</label><input id="resume-upload" type="file" accept=".pdf,application/pdf"><small class="field-help">PDF files only. Nothing is uploaded or replaced on the server.</small></div><div class="resume-actions" style="margin-top:14px">' + (adminResumeUrl ? '<a class="button button-light" href="' + escapeHtml(adminResumeUrl) + '" target="_blank" rel="noopener noreferrer">Open résumé</a>' : '') + (resume.isTemporary ? '<button class="button button-light" data-action="reset-resume">Restore current website file</button>' : '') + '</div></section><section class="pdf-preview" id="resume-preview">' + iframe + '</section></div>';
+    var resume = await service.getSingleton('resume') || {};
+    var profiles = await service.list('profiles');
+    var roleMap = resume.roles || {};
+    var media = await service.list('media');
+    return pageHeading('CV Manager', 'One PDF per career page. Your original résumé link stays unchanged.') +
+      '<section class="card"><div class="card-header"><div><h2>Career-specific résumés</h2><p>Upload your approved PDF, preview it, then publish the draft.</p></div><a class="button button-light" href="../resume.pdf" target="_blank" rel="noopener">General CV</a></div><div class="role-cv-grid">' +
+      profiles.map(function(profile) {
+        var current = roleMap[profile.slug] || {};
+        var asset = media.find(function(item){return item.id===current.assetId;});
+        var previewUrl = current.localUrl || (asset && asset.url) || '';
+        return '<article class="role-cv-tile"><span class="resume-file-icon">PDF</span><h3>' + escapeHtml(profile.name) + '</h3><p>' + escapeHtml(current.fileName || 'No dedicated CV yet') + '</p>' +
+          (previewUrl ? '<a class="button button-light button-compact" href="' + escapeHtml(previewUrl) + '" target="_blank" rel="noopener">Preview PDF</a>' : '') +
+          '<label class="field"><span>Choose replacement PDF</span><input type="file" class="role-cv-input" data-role-profile="' + escapeHtml(profile.id) + '" accept=".pdf,application/pdf"></label><small>Private draft until you publish. Maximum 5 MB.</small></article>';
+      }).join('') + '</div></section>';
   }
 
   function workflowChip(label, kind) { return '<span class="workflow-chip workflow-chip-' + kind + '"><i aria-hidden="true"></i>' + label + '</span>'; }
@@ -749,8 +759,32 @@
     pageContent.querySelectorAll('.replace-media-input').forEach(function (input) { input.addEventListener('change', async function () { var file = input.files[0]; if (!file || !file.type.startsWith('image/')) { toast('Choose an image file.', true); return; } await service.replaceMedia(input.dataset.id, file); await renderPage('media'); toast('Image replaced for this session.'); }); });
     var mediaSearch = document.getElementById('media-search');
     if (mediaSearch) mediaSearch.addEventListener('input', function () { var query = mediaSearch.value.trim().toLowerCase(); pageContent.querySelectorAll('.media-card').forEach(function (card) { card.hidden = !card.textContent.toLowerCase().includes(query); }); });
-    var resumeInput = document.getElementById('resume-upload');
-    if (resumeInput) resumeInput.addEventListener('change', async function () { var file = resumeInput.files[0]; if (!file) return; if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { toast('Choose a PDF file.', true); return; } var old = await service.getSingleton('resume'); if (old.isTemporary && old.url && old.url.indexOf('blob:') === 0) URL.revokeObjectURL(old.url); await service.setSingleton('resume', { fileName: file.name, url: URL.createObjectURL(file), isTemporary: true, file: file }); await renderPage('resume'); toast('Résumé preview updated. The website file was not replaced.'); });
+    pageContent.querySelectorAll('.role-cv-input').forEach(function(input) {
+      input.addEventListener('change', async function() {
+        var file = input.files[0]; if (!file) return;
+        if (file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf') || file.size > 5 * 1024 * 1024) { toast('Choose a valid PDF under 5 MB.', true); return; }
+        var magic = new Uint8Array(await file.slice(0,5).arrayBuffer());
+        if (String.fromCharCode.apply(null,magic) !== '%PDF-') { toast('This file is not a valid PDF.', true); return; }
+        input.disabled = true;
+        try {
+          var profile = (await service.list('profiles')).find(function(p){return p.id === input.dataset.roleProfile;});
+          if (!profile) throw new Error('Career page not found');
+          if (service.adapter && service.adapter.isSupabase) {
+            await service.adapter.setRoleResume(profile,file);
+            toast('Private CV saved to draft. Publish the draft when ready.');
+          } else {
+            var current = JSON.parse(JSON.stringify(await service.getSingleton('resume') || {}));
+            current.roles = current.roles || {};
+            var old = current.roles[profile.slug]; if(old && old.localUrl) URL.revokeObjectURL(old.localUrl);
+            current.roles[profile.slug] = {fileName:file.name,localUrl:URL.createObjectURL(file)};
+            await service.setSingleton('resume',current);
+            toast('CV preview saved locally; no file uploaded.');
+          }
+          await renderPage('resume');
+        } catch (error) {toast(error.message || 'CV upload did not finish.', true);input.disabled=false;}
+      });
+    });
+
   }
 
   async function handlePageClick(event) {

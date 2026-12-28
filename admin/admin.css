@@ -239,3 +239,6 @@ a { text-underline-offset: .18em; }
 @keyframes career-cards{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(min-width:761px) and (max-width:1050px){.advanced-nav summary span:not(.advanced-icon){display:none}.advanced-nav summary::after{display:none}.advanced-nav summary{justify-content:center;padding:12px 4px}.advanced-nav-items{padding-left:0}}
 @media(prefers-reduced-motion:reduce){.page-enter,.page-enter .card,.page-enter .metric-card,.page-enter .presentation-row,.advanced-nav[open] .advanced-nav-items{animation:none!important}.nav-item,.metric-card,.advanced-nav summary::after{transition:none!important}.metric-card:hover{transform:none}}
+.role-cv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;padding:18px}
+.role-cv-tile{border:1px solid var(--admin-line);background:var(--admin-paper);padding:18px;border-radius:14px;min-width:0}
+.role-cv-tile h3{margin:12px 0 4px}.role-cv-tile p{color:var(--admin-muted);overflow-wrap:anywhere}.role-cv-tile .field{display:block;margin-top:12px}.role-cv-tile input{max-width:100%}.role-cv-tile small{color:var(--admin-muted)}
