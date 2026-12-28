@@ -1,7 +1,7 @@
 name: Career staging browser checks
 on:
   push:
-    branches: [portfolio-career-system-staging]
+    branches: [portfolio-career-system-staging, portfolio-career-system-phase2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,3 +20,29 @@ jobs:
           python3 -m http.server 8765 >/tmp/portfolio-server.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node career-staging-test.js
+
+  database:
+    if: github.ref_name == 'portfolio-career-system-phase2'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -h localhost -U postgres -d fixture -v ON_ERROR_STOP=1 -f supabase/career-operations-fixture.sql
+          psql -h localhost -U postgres -d fixture -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          psql -h localhost -U postgres -d fixture -v ON_ERROR_STOP=1 -f supabase/career-operations.sql
+          psql -h localhost -U postgres -d fixture -v ON_ERROR_STOP=1 -f supabase/career-operations.sql
+          psql -h localhost -U postgres -d fixture -v ON_ERROR_STOP=1 -f supabase/career-operations-test.sql
