@@ -5,7 +5,7 @@
     overview: 'Overview', projects: 'Projects', certifications: 'Certifications', skills: 'Skills',
     education: 'Education', experience: 'Experience', achievements: 'Achievements',
     profile: 'About & Profile', media: 'Media Library', resume: 'Résumé Manager', homepage: 'Homepage Settings', preview: 'Website Preview',
-    presentations: 'Project Presentation', profiles: 'Portfolio Profiles', profileProjects: 'Project Presentation', skillPresentations: 'Skills by Profile', customSections: 'Custom Sections', socialLinks: 'Social Links', siteLinks: 'Navigation & Footer'
+    operations: 'Career tools', presentations: 'Project Presentation', profiles: 'Portfolio Profiles', profileProjects: 'Project Presentation', skillPresentations: 'Skills by Profile', customSections: 'Custom Sections', socialLinks: 'Social Links', siteLinks: 'Navigation & Footer'
   };
 
   function makeId(prefix) { return prefix + '-' + Math.random().toString(36).slice(2, 9); }
@@ -301,10 +301,10 @@
     var choices = mediaList.map(function (item) {
       var checked = selectedSet.has(item.id) ? ' checked' : '';
       var badge = item.isTemporary !== false ? 'Temporary' : 'Persistent';
-      return '<label class="media-picker-item"><input type="' + (multiple ? 'checkbox' : 'radio') + '" name="' + escapeHtml(name) + '" value="' + escapeHtml(item.id) + '"' + checked + '><img src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(item.name) + '"><span><strong>' + escapeHtml(item.name) + '</strong><small>' + badge + '</small></span></label>';
+      return '<label class="media-picker-item"><input type="' + (multiple ? 'checkbox' : 'radio') + '" name="' + escapeHtml(name) + '" value="' + escapeHtml(item.id) + '"' + checked + '><img src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(item.name) + '"><span><strong>' + escapeHtml(item.name) + '</strong><small>' + badge + (item.tags ? ' · ' + escapeHtml(item.tags) : '') + '</small></span></label>';
     }).join('');
     var clearOption = !multiple ? '<label class="media-picker-item media-picker-none"><input type="radio" name="' + escapeHtml(name) + '" value=""' + (!selectedSet.size ? ' checked' : '') + '><span><strong>None / keep current</strong><small>Do not override</small></span></label>' : '';
-    return '<div class="field field-full"><span class="field-label">' + escapeHtml(label) + '</span><div class="media-picker-grid">' + clearOption + choices + '</div>' + (helpText ? '<small class="field-help">' + escapeHtml(helpText) + '</small>' : '') + '</div>';
+    return '<div class="field field-full"><span class="field-label">' + escapeHtml(label) + '</span><input type="search" class="media-picker-search" placeholder="Search images or tags" aria-label="Search ' + escapeHtml(label) + '"><div class="media-picker-grid">' + clearOption + choices + '</div>' + (helpText ? '<small class="field-help">' + escapeHtml(helpText) + '</small>' : '') + '</div>';
   }
 
   function editorFields(type, item, context) {
@@ -343,10 +343,15 @@
     var isEdit = Boolean(item);
     var singular = labels[type] ? labels[type].replace(/s$/, '') : type;
     tempUrls.forEach(function (url) { URL.revokeObjectURL(url); }); tempUrls = [];
-    var mediaList = await service.list('media');
+    var mediaList = (await service.list('media')).filter(m=>String(m.type||'').startsWith('image/'));
+    if(opsBackend())try{var tags=await opsQuery('career_media_tags');mediaList=mediaList.map(m=>Object.assign({},m,{tags:(tags.find(t=>t.asset_id===m.id)||{}).tags||''}));}catch(_){}
+    var keywords=(item?[item.title,item.category,...(item.technologies||[])].join(' '):'').toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2);
+    const score=m=>keywords.filter(k=>(m.name+' '+(m.tags||'')).toLowerCase().includes(k)).length;
+    mediaList.sort((a,b)=>score(b)-score(a));
     var categories = await service.list('skillCategories');
     dialogContent.innerHTML = '<div class="dialog-content"><div class="dialog-heading"><p class="page-eyebrow">' + (isEdit ? 'Update content' : 'Create content') + '</p><h2 id="dialog-title">' + (isEdit ? 'Edit ' : 'Add ') + escapeHtml(singular) + '</h2><p>Changes remain private until the draft is published.</p></div><div class="dialog-body"><form id="editor-form" data-type="' + type + '" data-id="' + escapeHtml(item ? item.id : '') + '"><div class="form-grid">' + editorFields(type, item, { media: mediaList, categories: categories }) + '</div><div class="form-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="submit" class="button button-primary">' + (isEdit ? 'Save changes' : 'Create ' + escapeHtml(singular.toLowerCase())) + '</button></div></form></div></div>';
     bindFilePreviews(type);
+    dialogContent.querySelectorAll('.media-picker-search').forEach(input=>input.oninput=()=>input.parentElement.querySelectorAll('.media-picker-item:not(.media-picker-none)').forEach(label=>label.hidden=!label.textContent.toLowerCase().includes(input.value.trim().toLowerCase())&&!label.querySelector('input').checked));
     dialog.showModal();
   }
   function bindFilePreviews(type) {
@@ -445,7 +450,7 @@
     tempUrls.forEach(function (url) { URL.revokeObjectURL(url); }); tempUrls = [];
     dialogContent.innerHTML = '<div class="confirm-copy"><p class="page-eyebrow">Please confirm</p><h2 id="dialog-title">' + escapeHtml(title) + '</h2><p>' + escapeHtml(text) + '</p><div class="confirm-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="button" class="button ' + (danger === false ? 'button-primary' : 'button-danger') + '" id="confirm-destructive">' + escapeHtml(confirmLabel || 'Delete permanently from this session') + '</button></div></div>';
     dialog.showModal();
-    document.getElementById('confirm-destructive').addEventListener('click', async function () { await onConfirm(); dialog.close(); await renderPage(currentPage); toast('Item removed from this session.'); });
+    document.getElementById('confirm-destructive').addEventListener('click', async function () { await onConfirm(); dialog.close(); await renderPage(currentPage); toast('Action completed.'); });
   }
 
   async function openPreview(id) {
@@ -489,7 +494,11 @@
     if (!selected) return pageHeading('Project Presentation', 'Create a profile before assigning projects.') + '<section class="card table-empty"><h3>No profiles yet</h3><p>Add a portfolio profile to start creating role-specific project presentations.</p><button class="button button-primary" data-action="add" data-type="profiles">Add profile</button></section>';
     currentPreviewProfileId = selected.id;
     var assignments = await service.list('profileProjects');
-    var rows = projects.map(function (project) {
+    var rows = projects.slice().sort((a,b)=>{
+      var x=assignments.find(i=>i.profileId===selected.id&&i.projectId===a.id);
+      var y=assignments.find(i=>i.profileId===selected.id&&i.projectId===b.id);
+      return (x?x.order:100000)-(y?y.order:100000);
+    }).map(function (project) {
       var assignment = assignments.find(function (item) { return item.profileId === selected.id && item.projectId === project.id; });
       var value = !assignment ? 'unassigned' : assignment.visible === false ? 'hidden' : assignment.presentation;
       var includeChoices = profiles.map(function (profile) { var relation = assignments.find(function (item) { return item.profileId === profile.id && item.projectId === project.id; }); return '<label class="profile-assignment-check"><input type="checkbox" data-profile-assignment="' + escapeHtml(profile.id) + '|' + escapeHtml(project.id) + '" ' + (relation && relation.visible !== false ? 'checked' : '') + '><span>' + escapeHtml(profile.name) + '</span></label>'; }).join('');
@@ -520,7 +529,7 @@
     var items = (await service.list('media')).filter(item=>String(item.type||'').startsWith('image/'));
     var cards = items.length ? '<div class="media-grid">' + items.map(function (item) { var badge = item.isTemporary !== false ? '<span class="status status-draft" style="margin-top:4px">Temporary session upload</span>' : '<span class="status status-published" style="margin-top:4px">Persistent asset</span>'; return '<article class="card media-card"><div class="media-image"><img src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(item.name) + '"></div><div class="media-meta"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + item.width + ' × ' + item.height + ' pixels, ' + niceBytes(item.size) + '</small>' + badge + '<div class="media-actions"><label>Replace<input type="file" class="replace-media-input" data-id="' + escapeHtml(item.id) + '" accept="image/*" hidden></label><button type="button" data-action="delete-media" data-id="' + escapeHtml(item.id) + '">Delete</button></div></div></article>'; }).join('') + '</div>' : '<section class="card table-empty"><span class="empty-icon">▧</span><h3>Your library is ready for images</h3><p>Add project covers, screenshots, and other portfolio images. Previews and dimensions are available in this session only.</p><label class="button button-primary">Upload images<input type="file" class="media-upload-input" accept="image/*" multiple hidden></label></section>';
     var toolbar = items.length ? '<div class="module-toolbar"><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="media-search" placeholder="Search your images" aria-label="Search your images"></label><span class="muted">' + items.length + (items.length === 1 ? ' image' : ' images') + ' in this session</span></div>' : '';
-    return pageHeading('Media Library', 'Upload, preview, replace, and organize portfolio images.', items.length ? '<label class="button button-primary">Upload images<input type="file" class="media-upload-input" accept="image/*" multiple hidden></label>' : '') + toolbar + cards + '<p class="field-help" style="margin-top:12px">Uploaded files use temporary browser object URLs and are cleared when this session ends.</p>';
+    return pageHeading('Media Library', 'Upload, preview, replace, and organize portfolio images.', items.length ? '<label class="button button-primary">Upload images<input type="file" class="media-upload-input" accept="image/*" multiple hidden></label>' : '') + toolbar + cards + '<p class="field-help" style="margin-top:12px">Connected uploads are stored in the private media library. Only media linked in a published revision becomes public.</p>';
   }
 
   async function renderResume() {
@@ -651,6 +660,70 @@
     dialog.showModal();
   }
 
+
+  var opsTrack = ['ai-engineer','data-scientist','data-analyst'];
+  var opsStatus = ['planned','applied','interview','offer','rejected','withdrawn'];
+  var opsTab = 'jobs';
+  function opsOptions(items,selected) { return items.map(x=>'<option value="'+escapeHtml(x)+'" '+(selected===x?'selected':'')+'>'+escapeHtml(x.replace(/-/g,' '))+'</option>').join(''); }
+  function opsBackend() { return service.adapter.isSupabase ? service.adapter : null; }
+  function opsExport(name,data) {
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  function opsClean(v,key) { if(Array.isArray(v))return v.map(x=>opsClean(x)); if(v&&typeof v==='object'){return Object.fromEntries(Object.entries(v).filter(([k,x])=>!(typeof x==='string'&&(x.includes('/object/sign/')||x.startsWith('blob:')))).map(([k,x])=>[k,opsClean(x,k)]));}return v; }
+  async function opsQuery(table,cols='*') {var a=opsBackend(); if(!a)throw new Error('Connect the owner database to use this tool.');var r=await a.client.from(table).select(cols).eq('site_id',a.siteId);if(r.error)throw r.error;return r.data||[]; }
+  async function renderOperations() {
+    var top=pageHeading('Career tools','Manage private job tracking, traffic, media labels, backups and link health.')+
+      '<div class="module-toolbar" aria-label="Career tools">'+[['jobs','Applications'],['analytics','Analytics'],['media','Image tags'],['overrides','Role descriptions'],['history','Backups'],['links','Link health']].map(([k,t])=>'<button type="button" class="button '+(opsTab===k?'button-primary':'button-light')+'" data-ops-tab="'+k+'">'+t+'</button>').join('')+'</div>';
+    var a=opsBackend(), esc=escapeHtml;
+    try {
+      if(opsTab==='jobs'){
+        if(!a)return top+'<section class="card form-card"><h2>Private application tracker</h2><p>Connect your owner database. No job records are stored in demo mode.</p></section>';
+        var jobs=(await opsQuery('career_applications')).sort((x,y)=>(x.follow_up_on||'9999').localeCompare(y.follow_up_on||'9999'));
+        return top+'<section class="card form-card"><h2>Add an application</h2><form id="ops-job-form"><input name="id" type="hidden"><div class="form-grid">'+field('company','Company','',{required:true})+field('role','Job title','',{required:true})+'<label class="field">Career track<select name="career_track">'+opsOptions(opsTrack,'ai-engineer')+'</select></label><label class="field">Status<select name="status">'+opsOptions(opsStatus,'planned')+'</select></label>'+field('applied_on','Applied date','',{type:'date'})+field('follow_up_on','Follow-up date','',{type:'date'})+field('cv_version','CV filename / version','')+field('notes','Private notes','',{type:'textarea',full:true})+'</div><div class="form-actions"><button class="button button-primary">Save application</button></div></form></section><section class="card form-card"><h2>Applications ('+jobs.length+')</h2><p>Owner-only. No automatic messages or job submissions.</p>'+jobs.map(j=>'<div class="presentation-row"><div><strong>'+esc(j.company)+' · '+esc(j.role)+'</strong><p>'+esc(j.career_track)+' · '+esc(j.status)+(j.follow_up_on?' · Follow-up '+esc(j.follow_up_on):'')+'</p><p>'+esc(j.notes)+'</p></div><button class="button button-light" data-ops-edit="'+esc(j.id)+'">Edit</button><button class="button button-light" data-ops-delete="'+esc(j.id)+'">Delete</button></div>').join('')+(jobs.length?'':'<p>No applications yet.</p>')+'<button class="button button-light" id="ops-export-jobs">Download private application backup</button></section>';
+      }
+      if(opsTab==='analytics'){
+        var rows=await opsQuery('career_daily_metrics');var cutoff=new Date(Date.now()-29*86400000).toISOString().slice(0,10);rows=rows.filter(r=>r.day>=cutoff);
+        var groups={};rows.forEach(r=>{var k=r.page+' | '+r.event;groups[k]=(groups[k]||0)+Number(r.count);});
+        return top+'<section class="card form-card"><h2>Traffic · last 30 days</h2><p>Approximate aggregated events, not unique people. No IP or personal information is stored. Location is unavailable in this free static setup; no false geography is shown.</p>'+Object.entries(groups).map(([k,v])=>'<div class="presentation-row"><strong>'+esc(k.replace(/_/g,' '))+'</strong><span>'+v+'</span></div>').join('')+(rows.length?'':'<p>No traffic recorded yet.</p>')+'<h3>Screen size and referral group</h3>'+['device','source'].map(key=>{var b={};rows.filter(r=>r.event==='page_view').forEach(r=>b[r[key]]=(b[r[key]]||0)+Number(r.count));return Object.entries(b).map(([k,v])=>'<p>'+esc(k)+' · '+v+'</p>').join('')}).join('')+'</section>';
+      }
+      if(opsTab==='media'){
+        var media=(await service.list('media')).filter(m=>String(m.type).startsWith('image/')), tags=a?await opsQuery('career_media_tags'):[];
+        return top+'<section class="card form-card"><h2>Reusable media labels</h2><p>Tag images by technology or project. Total known asset storage: '+niceBytes((await service.list('media')).reduce((n,m)=>n+(Number(m.size)||0),0))+' of 1 GB free storage baseline.</p><input type="search" id="ops-tag-search" placeholder="Search images or tags" aria-label="Search images or tags">'+media.map(m=>'<form class="presentation-row ops-tag-form" data-asset="'+esc(m.id)+'"><strong>'+esc(m.name)+'</strong><input name="tags" maxlength="240" aria-label="Tags for '+esc(m.name)+'" value="'+esc((tags.find(t=>t.asset_id===m.id)||{}).tags||'')+'" placeholder="AI, Tableau, Python"><button class="button button-light">Save tags</button></form>').join('')+'</section>';
+      }
+      if(opsTab==='overrides'){
+        var profiles=await service.list('profiles'),projects=await service.list('projects'),assign=await service.list('profileProjects');
+        return top+'<section class="card form-card"><h2>Role-specific project descriptions</h2><p>Keep one project and customize its short description for any career track. Leave blank to use the central description.</p>'+profiles.map(p=>'<h3>'+esc(p.name)+'</h3>'+assign.filter(x=>x.profileId===p.id&&x.visible!==false).map(x=>{var pr=projects.find(j=>j.id===x.projectId);if(!pr)return '';return '<form class="presentation-row ops-override-form" data-profile="'+esc(p.id)+'" data-project="'+esc(pr.id)+'"><label><strong>'+esc(pr.title)+'</strong><textarea name="description" maxlength="1000" rows="3" placeholder="'+esc(pr.description||'')+'">'+esc((p.projectOverrides||{})[pr.id]||'')+'</textarea></label><button class="button button-light">Save description</button></form>';}).join('')).join('')+'</section>';
+      }
+      if(opsTab==='history'){
+        var revisions=a?await opsQuery('site_revisions','id,status,revision_number,published_at,created_at'):[];
+        revisions.sort((x,y)=>y.revision_number-x.revision_number);
+        return top+'<section class="card form-card"><h2>Version history</h2><p>Restore an archived snapshot to a new private draft. Your live site stays unchanged until you publish. The current draft is archived, not deleted.</p><button id="ops-backup" class="button button-primary">Download draft JSON backup</button><p>Media references are retained; this file contains private draft content. Store it securely.</p>'+revisions.map(r=>'<div class="presentation-row"><strong>Revision '+r.revision_number+' · '+esc(r.status)+'</strong><span>'+esc(r.published_at||r.created_at)+'</span>'+(r.status==='archived'?'<button class="button button-light" data-ops-restore="'+esc(r.id)+'">Restore as draft</button>':'')+'</div>').join('')+'</section>';
+      }
+      if(opsTab==='links'){
+        var links=[];for(var p of await service.list('projects')){for(var x of [['Source',p.github],['Demo',p.demo]])if(x[1])links.push([p.title+' · '+x[0],x[1]]);}links.push(['Homepage','/'],['AI Engineer','/ai-engineer/'],['Data Scientist','/data-scientist/'],['Data Analyst','/data-analyst/'],['General CV','/resume.pdf']);
+        return top+'<section class="card form-card"><h2>Link health</h2><p>Check same-origin URLs automatically. External sites can block browser checks; those results are marked unverified, never falsely declared broken.</p><button id="ops-check-links" class="button button-primary">Check links</button>'+links.map(([name,url])=>{var href;try{var u=new URL(url,location.origin);if(['https:','http:'].includes(u.protocol))href=u.href;}catch(_){}return '<div class="presentation-row" data-ops-link="'+esc(href||'')+'"><strong>'+esc(name)+'</strong>'+(href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>':'')+'<span class="ops-link-result">'+(href?'Not checked':'Invalid URL')+'</span></div>';}).join('')+'</section>';
+      }
+    }catch(err){return top+'<section class="card form-card"><h2>Temporarily unavailable</h2><p>'+esc(err.message||'Database request failed.')+'</p><p>No public portfolio content was changed.</p></section>';}
+    return top;
+  }
+  function bindOperations(){
+    var a=opsBackend();
+    pageContent.querySelectorAll('[data-ops-tab]').forEach(b=>b.onclick=()=>{opsTab=b.dataset.opsTab;renderPage('operations');});
+    var form=pageContent.querySelector('#ops-job-form');
+    if(form&&a){
+      form.addEventListener('submit',async e=>{e.preventDefault();try{var fd=new FormData(form),row=Object.fromEntries(fd.entries()),id=row.id;delete row.id;row.site_id=a.siteId;row.company=row.company.trim();row.role=row.role.trim();for(var k of ['applied_on','follow_up_on'])if(!row[k])row[k]=null;var q=a.client.from('career_applications'),res=await(id?q.update(row).eq('site_id',a.siteId).eq('id',id):q.insert(row));if(res.error)throw res.error;toast('Application saved privately.');renderPage('operations');}catch(err){toast(err.message,true);}});
+      pageContent.querySelectorAll('[data-ops-edit]').forEach(b=>b.onclick=async()=>{try{var jobs=await opsQuery('career_applications');var row=jobs.find(r=>r.id===b.dataset.opsEdit);if(row){for(var el of form.elements)if(el.name&&el.name in row)el.value=row[el.name]||'';form.scrollIntoView({behavior:'smooth'});form.elements.company.focus();}}catch(err){toast(err.message,true);}});
+      pageContent.querySelectorAll('[data-ops-delete]').forEach(b=>b.onclick=()=>openConfirm('Delete this application?','Only this private application record will be deleted.',async()=>{try{var r=await a.client.from('career_applications').delete().eq('site_id',a.siteId).eq('id',b.dataset.opsDelete);if(r.error)throw r.error;renderPage('operations');}catch(err){toast(err.message,true);}},'Delete',true));
+      pageContent.querySelector('#ops-export-jobs').onclick=async()=>{try{opsExport('private-job-applications.json',await opsQuery('career_applications'));}catch(err){toast(err.message,true);}};
+    }
+    pageContent.querySelectorAll('.ops-tag-form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();try{if(!a)throw new Error('Connect owner database.');var r=await a.client.from('career_media_tags').upsert({site_id:a.siteId,asset_id:f.dataset.asset,tags:f.elements.tags.value.trim()});if(r.error)throw r.error;toast('Image tags saved.');}catch(err){toast(err.message,true);}}));
+    var tagSearch=pageContent.querySelector('#ops-tag-search');if(tagSearch)tagSearch.oninput=()=>pageContent.querySelectorAll('.ops-tag-form').forEach(f=>f.hidden=!(f.textContent+' '+f.elements.tags.value).toLowerCase().includes(tagSearch.value.toLowerCase()));
+    pageContent.querySelectorAll('.ops-override-form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();try{var profile=await service.get('profiles',f.dataset.profile),o=Object.assign({},profile.projectOverrides||{}),desc=f.elements.description.value.trim();if(desc)o[f.dataset.project]=desc;else delete o[f.dataset.project];await service.update('profiles',profile.id,{projectOverrides:o});toast('Description saved to draft.');}catch(err){toast(err.message,true);}}));
+    var backup=pageContent.querySelector('#ops-backup');if(backup)backup.onclick=()=>opsExport('portfolio-private-draft.json',opsClean(service.snapshot('current')));
+    pageContent.querySelectorAll('[data-ops-restore]').forEach(b=>b.onclick=()=>openConfirm('Restore archived version as draft?','The current draft will be archived. Published content remains unchanged until you publish again.',async()=>{try{var r=await a.client.rpc('restore_career_revision',{p_site_id:a.siteId,p_source:b.dataset.opsRestore});if(r.error)throw r.error;a.draftRevisionId=r.data;await a.reloadFromServer();await renderPage('operations');toast('Version restored as private draft.');}catch(err){toast(err.message,true);}},'Restore draft',false));
+    var check=pageContent.querySelector('#ops-check-links');if(check)check.onclick=async()=>{check.disabled=true;await Promise.all([...pageContent.querySelectorAll('[data-ops-link]')].map(async el=>{var out=el.querySelector('.ops-link-result');if(!el.dataset.opsLink)return;var u=new URL(el.dataset.opsLink);if(u.origin!==location.origin){out.textContent='External · verify by opening';return;}try{var r=await fetch(u.href,{method:'HEAD',cache:'no-cache'});out.textContent=r.ok?'OK ('+r.status+')':'HTTP '+r.status;}catch(_){out.textContent='Unable to verify';}}));check.disabled=false;};
+  }
   async function renderPage(page) {
     currentPage = labels[page] ? page : 'overview';
     document.getElementById('current-page-label').textContent = labels[currentPage];
@@ -667,6 +740,8 @@
     else if (currentPage === 'media') pageContent.innerHTML = await renderMedia();
     else if (currentPage === 'resume') pageContent.innerHTML = await renderResume();
     else if (currentPage === 'preview') pageContent.innerHTML = await renderPreview();
+    else if (currentPage === 'operations') { pageContent.innerHTML = await renderOperations(); bindOperations(); }
+    pageContent.classList.toggle('career-operations',currentPage==='operations');
     if (currentPage === 'preview') { setPreviewDevice('desktop'); refreshWebsitePreview(); }
     await refreshWorkflowControls();
     attachPageHandlers();

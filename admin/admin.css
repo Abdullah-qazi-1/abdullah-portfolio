@@ -242,3 +242,5 @@ a { text-underline-offset: .18em; }
 .role-cv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;padding:18px}
 .role-cv-tile{border:1px solid var(--admin-line);background:var(--admin-paper);padding:18px;border-radius:14px;min-width:0}
 .role-cv-tile h3{margin:12px 0 4px}.role-cv-tile p{color:var(--admin-muted);overflow-wrap:anywhere}.role-cv-tile .field{display:block;margin-top:12px}.role-cv-tile input{max-width:100%}.role-cv-tile small{color:var(--admin-muted)}
+
+.career-operations .presentation-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}.career-operations .presentation-row>label{flex:1;min-width:0}.career-operations .presentation-row textarea{width:100%;min-height:76px}.career-operations .presentation-row input{min-width:0;max-width:100%;flex:1}.career-operations .form-card{margin-bottom:14px}.career-operations .form-card h3{margin-top:18px}.career-operations .module-toolbar{flex-wrap:wrap;gap:8px}.career-operations [hidden],.media-picker-item[hidden]{display:none!important}
