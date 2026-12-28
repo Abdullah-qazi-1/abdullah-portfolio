@@ -296,7 +296,7 @@ function update(){let y=scrollY/(document.documentElement.scrollHeight-innerHeig
 
 const routeRole=({'/ai-engineer/':'ai-ml','/data-scientist/':'data-science','/data-analyst/':'data-analytics'})[location.pathname]||new URLSearchParams(location.search).get('profile');
 const localRole=({'ai-engineer':'ai-ml','data-scientist':'data-science','data-analyst':'data-analytics'})[routeRole]||routeRole;
-const localRoleCards={'ai-ml':['smart','care','detect','freight'],'data-science':['freight','detect','smart','care'],'data-analytics':['freight','detect','smart']}[localRole];
+const localRoleCards={'ai-ml':['smart','care','detect','freight'],'data-science':['freight','detect','smart'],'data-analytics':['freight','detect','smart']}[localRole];
 if(localRoleCards){
  const cardMount=$('#cards');
  for(const el of cardMount.querySelectorAll('.card'))el.hidden=!localRoleCards.includes(el.id);
@@ -307,4 +307,4 @@ if(localRoleCards){
  selectSkill(allowed[0]);
 }
 let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{update();queued=false})}},{passive:true});update();
-</script><script src="/supabase-config.js" defer></script><script src="/portfolio-content.js" defer></script><script src="/career-system.js" defer></script></body></html>
+</script><script src="/supabase-config.js" defer></script><script src="/portfolio-content.js" defer></script><script src="/career-system.js?v=unified-20261228-v2" defer></script></body></html>
