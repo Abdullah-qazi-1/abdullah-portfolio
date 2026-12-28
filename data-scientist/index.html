@@ -296,7 +296,7 @@ function update(){let y=scrollY/(document.documentElement.scrollHeight-innerHeig
 
 const routeRole=({'/ai-engineer/':'ai-ml','/data-scientist/':'data-science','/data-analyst/':'data-analytics'})[location.pathname]||new URLSearchParams(location.search).get('profile');
 const localRole=({'ai-engineer':'ai-ml','data-scientist':'data-science','data-analyst':'data-analytics'})[routeRole]||routeRole;
-const localRoleCards={'ai-ml':['smart','care','detect','freight'],'data-science':['freight','detect','smart','care'],'data-analytics':['freight','detect','smart']}[localRole];
+const localRoleCards={'ai-ml':['smart','care','detect','freight'],'data-science':['freight','detect','smart'],'data-analytics':['freight','detect','smart']}[localRole];
 if(localRoleCards){
  const cardMount=$('#cards');
  for(const el of cardMount.querySelectorAll('.card'))el.hidden=!localRoleCards.includes(el.id);
