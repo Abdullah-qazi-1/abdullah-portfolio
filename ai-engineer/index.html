@@ -175,6 +175,8 @@ html.portfolio-loading .portrait-photo{visibility:hidden}
 .face.portrait-unavailable:after{display:grid;content:'A';place-items:center;inset:15% 20%;border:1px solid #174d50;border-radius:50%;background:radial-gradient(#0c2830,#04090d);color:#77f1df;font:600 clamp(60px,15vw,150px)/1 'Segoe UI',Arial,sans-serif;transform:none}
 @media(prefers-reduced-motion:reduce){#portfolio-preloader .loading-orbit{animation:none}}
 .seo-fallback{display:block}.seo-fallback .copy{padding:clamp(22px,3vw,40px)}
+ @keyframes portrait-fallback-reveal{from{opacity:.2}to{opacity:1}}
+ .face img.portrait-fallback-reveal{animation:portrait-fallback-reveal .7s ease-out both}
 </style>
 </head>
 <body id="top"><div id="portfolio-preloader" role="status" aria-live="polite"><div class="loading-orbit" aria-hidden="true"></div><strong>Abdullah<span style="color:#77f1df">.</span></strong><span>LOADING PORTFOLIO</span></div>
@@ -197,14 +199,18 @@ html.portfolio-loading .portrait-photo{visibility:hidden}
 
 const $=s=>document.querySelector(s);
 const image=$('.face img'), field=$('.face canvas'), ink=field.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let w,h,step,points=[],mouse={x:0,y:0},power=0,active=false,frame=0,last=0,rad,start=0,held=false,until=0,pull=0,first=true,fx=0,fy=0,stars=[],inView=true;
+let w,h,step,points=[],mouse={x:0,y:0},power=0,active=false,frame=0,last=0,rad,start=0,held=false,until=0,pull=0,first=true,fx=0,fy=0,stars=[],inView=true,introVisible=false;
 const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>x*x*(3-2*x);
-const modest=(navigator.hardwareConcurrency||6)<=4||(navigator.deviceMemory||8)<=4;let density=modest?205:288,slow=0,resizeTimer,elapsed=0,introReleased=false;function run(){if(introReleased&&points.length&&inView&&!document.hidden&&!frame&&!reduce.matches){last=performance.now();frame=requestAnimationFrame(tick)}}
+const mobile=matchMedia('(max-width: 760px), (pointer: coarse)').matches,modest=(navigator.hardwareConcurrency||6)<=4||(navigator.deviceMemory||8)<=4;
+ let density=mobile?(modest?112:150):(modest?205:288),slow=0,resizeTimer,elapsed=0,introReleased=false,startedAt=0,watchdog=0;
+ function visibleRatio(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return 0;const vw=document.documentElement.clientWidth,vh=window.innerHeight;return Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0))/(r.width*r.height)}
+ function refreshVisibility(){const ratio=visibleRatio();inView=ratio>0;introVisible=ratio>=(mobile?.30:.01)}
+ function run(){if(introReleased&&!first&&points.length&&inView&&(!start||!mobile||introVisible)&&!document.hidden&&!frame&&!reduce.matches){last=performance.now();frame=requestAnimationFrame(tick)}}
 function setup(){
  if(!image.naturalWidth||!ink||reduce.matches){image.style.visibility='visible';return}
  const r=image.getBoundingClientRect();if(!r.width)return;
  if(w===r.width&&h===r.height)return;w=r.width;h=r.height;
- const d=Math.min(modest?1.15:1.6,devicePixelRatio||1);field.width=w*d;field.height=h*d;ink.setTransform(d,0,0,d,0,0);
+ const d=Math.min(mobile?1.05:(modest?1.15:1.6),devicePixelRatio||1);field.width=w*d;field.height=h*d;ink.setTransform(d,0,0,d,0,0);
  const ref=document.createElement('canvas');ref.width=Math.ceil(w);ref.height=Math.ceil(h);
  const pen=ref.getContext('2d');pen.drawImage(image,0,0,w,h);
  const data=pen.getImageData(0,0,ref.width,ref.height).data;
@@ -212,15 +218,17 @@ function setup(){
  for(let v=1;v<h-1;v+=step)for(let u=1;u<w-1;u+=step){
  const x=u+Math.random()*.8,y=v+Math.random()*.8,i=(Math.floor(y)*ref.width+Math.floor(x))*4;
  if(data[i+2]<18)continue;
- const spin=Math.random(),angle=Math.random()*6.283,dist=h*(.14+Math.random()*.57);
+ const spin=Math.random(),angle=Math.random()*6.283,dist=h*(mobile?.10+Math.random()*.34:.14+Math.random()*.57);
  points.push({x,y,px:x,py:y,vx:0,vy:0,size:step*(.34+Math.random()*.51),color:'rgb('+[data[i],Math.min(255,data[i+1]*1.25),Math.min(255,data[i+2]*1.34)].join(',')+')',spin,dx:Math.cos(angle)*dist,dy:Math.sin(angle)*dist,delay:.24*Math.random()+.13*x/w})}
  points.sort((a,b)=>a.spin-b.spin);
+ if(mobile&&points.length>4200){const stride=points.length/4200;points=Array.from({length:4200},(_,i)=>points[Math.floor(i*stride)])}
  stars=points.filter(p=>p.x>w*.55&&p.y>h*.06&&p.y<h*.94&&p.spin<.055);
- if(first&&!reduce.matches){ink.fillStyle='#000';ink.fillRect(0,0,w,h);field.style.opacity='1';if(introReleased)beginPortraitIntro()}else if(start){run()}else{first=false;reset();run()}
+ if(first&&!reduce.matches){paintSeed();field.style.opacity='1';if(introReleased)beginPortraitIntro()}else if(start){run()}else{first=false;reset();run()}
  image.style.visibility='visible'
 }
-function beginPortraitIntro(){if(!first||!points.length||reduce.matches)return;first=false;elapsed=0;start=performance.now();last=start;ink.fillStyle='#000';ink.fillRect(0,0,w,h);field.style.opacity='1';run()}
-function reset(){cancelAnimationFrame(frame);start=until=power=pull=0;active=held=false;frame=0;ink.clearRect(0,0,w,h);field.style.opacity='0';image.style.visibility='visible'}
+function paintSeed(){ink.globalAlpha=1;ink.fillStyle='#000';ink.fillRect(0,0,w,h);if(mobile){ink.fillStyle='#77f1df';ink.globalAlpha=.7;for(let i=0;i<Math.min(points.length,96);i++){const p=points[Math.floor(i*points.length/Math.min(points.length,96))];ink.fillRect(p.x,p.y,1.7,1.7)}ink.globalAlpha=1}}
+ function beginPortraitIntro(){refreshVisibility();if(!introReleased||!introVisible||document.hidden||!first||!points.length||reduce.matches)return;first=false;elapsed=0;start=performance.now();startedAt=start;last=start;paintSeed();field.style.opacity='1';if(mobile)watchdog=setInterval(()=>{if(!start||document.hidden||!introVisible)return;if(performance.now()-startedAt>14000&&elapsed<5200){elapsed=5200;reset();image.classList.add('portrait-fallback-reveal');run()}},1200);run()}
+function reset(){clearInterval(watchdog);watchdog=0;cancelAnimationFrame(frame);start=until=power=pull=0;active=held=false;frame=0;ink.clearRect(0,0,w,h);field.style.opacity='0';image.style.visibility='visible'}
 function release(){active=held=false}
 function point(e){if(reduce.matches||!points.length)return;const r=field.getBoundingClientRect();mouse={x:e.clientX-r.left,y:e.clientY-r.top};if(!active&&power<.02){fx=mouse.x;fy=mouse.y}active=true;run()}
 function grab(e){if(reduce.matches||!points.length)return;point(e);held=true;until=performance.now()+1400;field.setPointerCapture(e.pointerId)}
@@ -233,9 +241,10 @@ function tick(t){
    slow=0;density=Math.max(160,density*.83);
    points=points.filter((p,i)=>i%3!==2);for(const p of points)p.size*=1.2
  }
- if(start)elapsed+=Math.min(ms,85);
+ if(start)elapsed+=Math.min(ms,mobile?250:85);
+ if(mobile&&start&&elapsed>=5200){elapsed=5200}
  const f=start?clamp(elapsed/5200):1;
- if(f===1)start=0;
+ if(f===1){start=0;clearInterval(watchdog);watchdog=0}
  const intro=1-ease(clamp((f-.70)/.30));
  const down=held||t<until;
  pull+=((down?1:0)-pull)*(1-Math.exp(-dt*(down?.020:.034)));
@@ -245,9 +254,10 @@ function tick(t){
  if(pull<.001&&!down)pull=0;
  const x=Math.max(0,Math.min(w,fx)),y=Math.max(0,Math.min(h,fy));
  ink.clearRect(0,0,w,h);field.style.opacity='1';
- const damping=Math.pow(.845,dt),fadeIn=ease(clamp(f/.16)),motion=power*(1-pull)*(1-intro),basis=pull*3.3;
+ const damping=Math.pow(.845,dt),fadeIn=mobile&&start?Math.max(.34,ease(clamp(f/.16))):ease(clamp(f/.16)),motion=power*(1-pull)*(1-intro),basis=pull*3.3;
  const hover=ease(clamp(power/.67)); const all=intro+(1-intro)*Math.max(hover,ease(clamp(pull*1.16)));
  if(all){ink.globalAlpha=all;ink.fillStyle='#000';ink.fillRect(0,0,w,h)}
+ if(mobile&&start&&f<.18){ink.globalAlpha=.7*(1-f/.18);ink.fillStyle='#77f1df';for(let i=0;i<Math.min(points.length,96);i++){const p=points[Math.floor(i*points.length/Math.min(points.length,96))];ink.fillRect(p.x,p.y,1.7,1.7)}}
  if(!idle){
 
  for(const p of points){
@@ -283,9 +293,11 @@ function initialize(){try{setup()}catch{image.style.visibility='visible';field.s
  const portraitReady=(image.decode?image.decode():image.complete?Promise.resolve():new Promise((resolve,reject)=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',reject,{once:true})})).then(ready).catch(()=>{if(image.naturalWidth)ready();else{$('.face').classList.add('portrait-unavailable');field.style.opacity='0'}});
  window.releasePortfolioIntro=function(){if(introReleased)return;clearTimeout(window.portfolioLoadingFailsafe);document.documentElement.classList.remove('portfolio-loading');introReleased=true;requestAnimationFrame(()=>{if(points.length)beginPortraitIntro();else if(image.naturalWidth)initialize();else{$('.face').classList.add('portrait-unavailable');field.style.opacity='0'}run()})};
  window.addEventListener('DOMContentLoaded',()=>{const fonts=document.fonts?.ready||Promise.resolve(),content=window.portfolioContentReady||Promise.resolve();Promise.allSettled([portraitReady,fonts,content]).then(window.releasePortfolioIntro)},{once:true});
-field.addEventListener('pointerenter',point);field.addEventListener('pointermove',point);field.addEventListener('pointerdown',grab);field.addEventListener('pointerleave',()=>{if(!held)release()});field.addEventListener('pointercancel',release);field.addEventListener('pointerup',e=>{held=false;if(e.pointerType!=='mouse'||!field.matches(':hover'))active=false});window.addEventListener('blur',release);window.addEventListener('scroll',release,{passive:true});function resume(){if(!inView||document.hidden||reduce.matches){cancelAnimationFrame(frame);frame=0;release()}else run()}
- if(window.IntersectionObserver)new IntersectionObserver(es=>{inView=es[0].isIntersecting;resume()}).observe(field);
+field.addEventListener('pointerenter',point);field.addEventListener('pointermove',point);field.addEventListener('pointerdown',grab);field.addEventListener('pointerleave',()=>{if(!held)release()});field.addEventListener('pointercancel',release);field.addEventListener('pointerup',e=>{held=false;if(e.pointerType!=='mouse'||!field.matches(':hover'))active=false});window.addEventListener('blur',release);window.addEventListener('scroll',release,{passive:true});function resume(){refreshVisibility();if(!inView||mobile&&start&&!introVisible||document.hidden||reduce.matches){cancelAnimationFrame(frame);frame=0;release()}else if(first)beginPortraitIntro();else{if(mobile&&start&&!frame)startedAt=performance.now()-elapsed;run()}}
+ if(window.IntersectionObserver)new IntersectionObserver(()=>resume(),{threshold:[0,.01,.15,.30,.5,1]}).observe(field);
+ window.addEventListener('scroll',resume,{passive:true});window.addEventListener('resize',resume,{passive:true});
  document.addEventListener('visibilitychange',resume);reduce.addEventListener?.('change',()=>{reset();initialize();resume()});
+
 const projects=[
 ['smart','SmartReco','Recommendation systems','smartreco-behavioral-ai-agent','A course recommender that learns from searches, clicks and time spent studying.','A LangGraph workflow retrieves courses, evaluates the matches and retries weak results. A final check keeps suggestions within the catalog. The project placed 8th worldwide in the 2026 SmartReco Build Challenge.','LangGraph · FastAPI · RAG'],
 ['freight','Freight rate prediction','Regression','spotter-freight-rate-ml','A CatBoost model that estimates truckload prices from routes, equipment, dates and weight.','I fit preprocessing on training rows only. On a later holdout period, tuning reduced mean absolute error from $143.18 to $133.09 per shipment. The tuned model scored 0.8235 R².','CatBoost · Python · Model evaluation'],
