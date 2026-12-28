@@ -623,8 +623,8 @@
     var sourceButton = pageContent.querySelector('[data-preview-source].is-active'); var source = sourceButton ? sourceButton.dataset.previewSource : 'draft';
     var snapshot = await service.snapshot(source);
     var profileSelector = pageContent.querySelector('#preview-profile'); if (profileSelector) currentPreviewProfileId = profileSelector.value;
-    frame.onload = function () { try { applyWebsiteSnapshot(snapshot, source); } catch (error) { toast('The website loaded, but some preview content could not be applied.', true); } };
-    frame.src = '../?portfolio-preview=' + Date.now();
+    frame.onload = function () { try { if (frame.contentWindow.renderCareerSnapshot) frame.contentWindow.renderCareerSnapshot(snapshot, currentPreviewProfileId); else applyWebsiteSnapshot(snapshot, source); } catch (error) { toast('The website loaded, but some preview content could not be applied.', true); } };
+    frame.src = '../ai-engineer/?portfolio-preview=1&nonce=' + Date.now();
   }
 
   function refreshPreviewIfOpen() { if (currentPage === 'preview' && document.getElementById('website-preview-frame')) refreshWebsitePreview(); }
@@ -644,6 +644,7 @@
   async function renderPage(page) {
     currentPage = labels[page] ? page : 'overview';
     document.getElementById('current-page-label').textContent = labels[currentPage];
+    var more = document.getElementById('advanced-nav'); if (more && more.querySelector('[data-page="' + currentPage + '"]')) more.open = true;
     document.querySelectorAll('.nav-item').forEach(function (button) { button.classList.toggle('is-active', button.dataset.page === currentPage); button.setAttribute('aria-current', button.dataset.page === currentPage ? 'page' : 'false'); });
     await Promise.all(['projects', 'certifications', 'skills', 'achievements'].map(async function (key) { var counter = document.querySelector('[data-count="' + key + '"]'); if (counter) counter.textContent = (await service.list(key)).length; }));
     if (location.hash.slice(1) !== currentPage) history.replaceState(null, '', '#' + currentPage);
@@ -659,6 +660,8 @@
     if (currentPage === 'preview') { setPreviewDevice('desktop'); refreshWebsitePreview(); }
     await refreshWorkflowControls();
     attachPageHandlers();
+    pageContent.classList.remove('page-enter'); void pageContent.offsetWidth; pageContent.classList.add('page-enter');
+    pageContent.querySelectorAll('.card,.metric-card,.presentation-row').forEach(function (card, index) { card.style.setProperty('--entry-delay', Math.min(index, 6) * 35 + 'ms'); });
     pageContent.focus({ preventScroll: true });
   }
 
