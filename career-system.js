@@ -111,7 +111,7 @@ function render(snapshot,id){
  if(resumeLink){const asset=(c.media||[]).find(a=>a.id===cv?.assetId),previewURL=asset?.url||cv?.localUrl;
  const publicAsset=asset&&asset.role==='resume'&&asset.itemId===p?.id;
  resumeLink.href=isPreview&&previewURL?(String(previewURL).startsWith('blob:')?previewURL:safeLink(previewURL)||'/resume.pdf'):publicAsset?'/'+routes[slug]+'/?cv=1':'/resume.pdf';
- resumeLink.textContent=p?(publicAsset||isPreview&&previewURL?'View role CV ↗':'View general CV ↗'):'View résumé ↗';
+ resumeLink.textContent='View CV';
  resumeLink.target='_blank';resumeLink.rel='noopener noreferrer';
  }
  const fragment=document.createDocumentFragment();projects.forEach((project,i)=>fragment.append(projectCard(project,i)));mount.replaceChildren(fragment);window.portfolioThemeCards?.();projects.forEach(project=>{const el=document.getElementById(legacyId(project)||'project-'+String(project.id).replace(/[^a-z0-9_-]/gi,'-'));if(el){el.classList.add('appear');}});
@@ -163,6 +163,6 @@ const fallback=bundledSnapshot();
 if(!isPreview){
  if(fallback)render(fallback);
  try{const cached=JSON.parse(localStorage.getItem('career-public-snapshot-v1')||'null');if(cached?.__remote)render(cached)}catch(_){}
- loadPublished().then(async()=>{if(!cvRequest||!isRole)return;const p=chooseProfile(currentSnapshot||fallback),slug=p?.slug;const cv=currentSnapshot?.singletons?.resume?.roles?.[slug],asset=(currentSnapshot?.collections?.media||[]).find(a=>a.id===cv?.assetId&&a.role==='resume'&&a.itemId===p?.id);if(!asset){location.replace('/resume.pdf');return}try{location.replace(await signAsset(asset.storagePath))}catch(_){const note=make('div','wrap');note.setAttribute('role','status');note.append(text('p','The role CV is temporarily unavailable.'));add(note,link('Open general CV ↗','/resume.pdf','resume'));main.prepend(note)}})
+ window.portfolioContentReady=loadPublished().then(async()=>{if(!cvRequest||!isRole)return;const p=chooseProfile(currentSnapshot||fallback),slug=p?.slug;const cv=currentSnapshot?.singletons?.resume?.roles?.[slug],asset=(currentSnapshot?.collections?.media||[]).find(a=>a.id===cv?.assetId&&a.role==='resume'&&a.itemId===p?.id);if(!asset){location.replace('/resume.pdf');return}try{location.replace(await signAsset(asset.storagePath))}catch(_){const note=make('div','wrap');note.setAttribute('role','status');note.append(text('p','The role CV is temporarily unavailable.'));add(note,link('Open general CV ↗','/resume.pdf','resume'));main.prepend(note)}})
 }else if(fallback)render(fallback);
 })();
