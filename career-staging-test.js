@@ -10,6 +10,7 @@ for(const [route,title] of [['ai-engineer','AI Engineer'],['data-scientist','Dat
 }
 await page.goto(base+'/?profile=data-science'); await page.waitForURL('**/data-scientist/');assert.equal(await page.locator('h1').innerText(),'Data Scientist');
 await page.goto(base+'/');assert.equal(await page.locator('h1').innerText(),'Abdullah.');assert.ok(await page.locator('.career-entry a').count()===3);
+ await page.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));s.__remote=true;window.renderCareerSnapshot(s);});for (const id of ['smart','freight','care','detect'])assert.equal(await page.locator('#'+id).count(),1);console.log('legacy homepage project anchors survive CMS rendering');
 await page.goto(base+'/admin/');await page.locator('#auth-gate').waitFor({state:'visible'});console.log('configured admin refuses unauthenticated interaction');
  // Explicitly simulate unconfigured localhost in this test only. No production code or Auth policy changes.
  await page.route('**/supabase-config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.PORTFOLIO_SUPABASE_CONFIG={url:"",publishableKey:""};'}));
