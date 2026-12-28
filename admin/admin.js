@@ -266,7 +266,7 @@
     var count = items.length;
     var tableHead = '<thead><tr>' + def.headers.map(function (head) { return '<th scope="col">' + head + '</th>'; }).join('') + '</tr></thead>';
     var bodyRows = type === 'projects' ? items.map(renderProjectRow).join('') : items.map(function (item) { return renderGenericRow(type, item); }).join('');
-    var empty = '<div class="table-empty"><span class="empty-icon">＋</span><h3>No ' + escapeHtml(type) + ' yet</h3><p>Add your first ' + escapeHtml(type.replace(/ies$/, 'y').replace(/s$/, '')) + ' when you are ready. New records will remain temporary until a backend is connected.</p>' + addButton(type, def.add) + '</div>';
+    var empty = '<div class="table-empty"><span class="empty-icon">＋</span><h3>No ' + escapeHtml(type) + ' yet</h3><p>Add your first ' + escapeHtml(type.replace(/ies$/, 'y').replace(/s$/, '')) + ' when you are ready. Records stay private in your draft until published.</p>' + addButton(type, def.add) + '</div>';
     var table = count ? '<div class="table-wrap" role="region" aria-label="Scrollable content table" tabindex="0"><table class="data-table">' + tableHead + '<tbody id="table-body">' + bodyRows + '</tbody></table></div><div class="table-empty" id="filter-empty" hidden><h3>No matches found</h3><p>Try another search term or adjust the filter.</p></div>' : empty;
     var categorySection = '';
     if (type === 'skills') {
@@ -345,7 +345,7 @@
     tempUrls.forEach(function (url) { URL.revokeObjectURL(url); }); tempUrls = [];
     var mediaList = await service.list('media');
     var categories = await service.list('skillCategories');
-    dialogContent.innerHTML = '<div class="dialog-content"><div class="dialog-heading"><p class="page-eyebrow">' + (isEdit ? 'Update content' : 'Create content') + '</p><h2 id="dialog-title">' + (isEdit ? 'Edit ' : 'Add ') + escapeHtml(singular) + '</h2><p>Changes are temporary and will not persist after this session.</p></div><div class="dialog-body"><form id="editor-form" data-type="' + type + '" data-id="' + escapeHtml(item ? item.id : '') + '"><div class="form-grid">' + editorFields(type, item, { media: mediaList, categories: categories }) + '</div><div class="form-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="submit" class="button button-primary">' + (isEdit ? 'Save changes' : 'Create ' + escapeHtml(singular.toLowerCase())) + '</button></div></form></div></div>';
+    dialogContent.innerHTML = '<div class="dialog-content"><div class="dialog-heading"><p class="page-eyebrow">' + (isEdit ? 'Update content' : 'Create content') + '</p><h2 id="dialog-title">' + (isEdit ? 'Edit ' : 'Add ') + escapeHtml(singular) + '</h2><p>Changes remain private until the draft is published.</p></div><div class="dialog-body"><form id="editor-form" data-type="' + type + '" data-id="' + escapeHtml(item ? item.id : '') + '"><div class="form-grid">' + editorFields(type, item, { media: mediaList, categories: categories }) + '</div><div class="form-actions"><button type="button" class="button button-light" data-action="close-dialog">Cancel</button><button type="submit" class="button button-primary">' + (isEdit ? 'Save changes' : 'Create ' + escapeHtml(singular.toLowerCase())) + '</button></div></form></div></div>';
     bindFilePreviews(type);
     dialog.showModal();
   }
@@ -438,7 +438,7 @@
       var created = await service.create(type, record);
       if (type === 'skills' || type === 'profiles') { var profilesForLinks = type === 'profiles' ? [created] : await service.list('profiles'); var skillsForLinks = type === 'skills' ? [created] : await service.list('skills'); var skillRelations = await service.list('profileSkills'); await Promise.all(profilesForLinks.map(function (profile) { var firstOrder = skillRelations.filter(function (item) { return item.profileId === profile.id; }).length; return Promise.all(skillsForLinks.map(function (skill, index) { return service.create('profileSkills', { profileId: profile.id, skillId: skill.id, order: firstOrder + index, visible: true }); })); })); }
     }
-    dialog.close(); await renderPage(currentPage); toast((id ? 'Changes saved for ' : 'Added ') + getTitle(record, type) + '. This change is temporary.');
+    dialog.close(); await renderPage(currentPage); toast((id ? 'Changes saved for ' : 'Added ') + getTitle(record, type) + '. Saved to the current draft.');
   }
 
   function openConfirm(title, text, onConfirm, confirmLabel, danger) {
@@ -545,7 +545,7 @@
     var state = await service.workflowStatus(); var status = document.getElementById('workflow-status'); if (!status) return;
     status.innerHTML = workflowChip('Published version safe', 'published') + (state.draft ? workflowChip('Draft ready', 'draft') : '') + (state.unsaved ? workflowChip('Unsaved changes', 'unsaved') : '<span class="workflow-saved">All changes saved</span>');
     var save = document.querySelector('[data-workflow="save"]'); var discard = document.querySelector('[data-workflow="discard"]'); var publish = document.querySelector('[data-workflow="publish"]');
-    if (save) save.disabled = !state.unsaved; if (discard) discard.disabled = !state.draft && !state.changed; if (publish) publish.disabled = !state.changed;
+    if (save) save.disabled = !state.unsaved; if (discard) discard.disabled = state.canDiscard === false || (!state.draft && !state.changed); if (publish) publish.disabled = !state.changed;
   }
 
   async function renderPreview() {

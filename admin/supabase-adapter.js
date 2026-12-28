@@ -221,7 +221,10 @@
   SupabasePortfolioAdapter.prototype.workflowStatus = function () {
     var current = JSON.stringify({ collections: this.collections, singletons: this.singletons });
     var published = JSON.stringify(this.publishedSnapshot || {});
-    return { unsaved: this.dirty, draft: current !== published, changed: current !== published };
+    var collections = this.collections || {};
+    var hasContent = Object.keys(collections).some(function(k){return Array.isArray(collections[k]) && k !== 'media' && collections[k].length > 0;});
+    var changed = this.publishedRevisionId ? current !== published : hasContent;
+    return { unsaved: this.dirty, draft: changed, changed: changed, canDiscard: Boolean(this.publishedRevisionId) };
   };
 
   SupabasePortfolioAdapter.prototype.saveDraft = async function () {
