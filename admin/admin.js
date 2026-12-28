@@ -674,7 +674,7 @@
   async function opsQuery(table,cols='*') {var a=opsBackend(); if(!a)throw new Error('Connect the owner database to use this tool.');var r=await a.client.from(table).select(cols).eq('site_id',a.siteId);if(r.error)throw r.error;return r.data||[]; }
   async function renderOperations() {
     var top=pageHeading('Career tools','Manage private job tracking, traffic, media labels, backups and link health.')+
-      '<div class="module-toolbar" aria-label="Career tools">'+[['jobs','Applications'],['analytics','Analytics'],['media','Image tags'],['overrides','Role descriptions'],['history','Backups'],['links','Link health']].map(([k,t])=>'<button type="button" class="button '+(opsTab===k?'button-primary':'button-light')+'" data-ops-tab="'+k+'">'+t+'</button>').join('')+'</div>';
+      '<div class="module-toolbar" aria-label="Career tools">'+[['jobs','Applications'],['analytics','Analytics'],['media','Image tags'],['general','Homepage projects'],['overrides','Role descriptions'],['history','Backups'],['links','Link health']].map(([k,t])=>'<button type="button" class="button '+(opsTab===k?'button-primary':'button-light')+'" data-ops-tab="'+k+'">'+t+'</button>').join('')+'</div>';
     var a=opsBackend(), esc=escapeHtml;
     try {
       if(opsTab==='jobs'){
@@ -690,6 +690,14 @@
       if(opsTab==='media'){
         var media=(await service.list('media')).filter(m=>String(m.type).startsWith('image/')), tags=a?await opsQuery('career_media_tags'):[];
         return top+'<section class="card form-card"><h2>Reusable media labels</h2><p>Tag images by technology or project. Total known asset storage: '+niceBytes((await service.list('media')).reduce((n,m)=>n+(Number(m.size)||0),0))+' of 1 GB free storage baseline.</p><input type="search" id="ops-tag-search" placeholder="Search images or tags" aria-label="Search images or tags">'+media.map(m=>'<form class="presentation-row ops-tag-form" data-asset="'+esc(m.id)+'"><strong>'+esc(m.name)+'</strong><input name="tags" maxlength="240" aria-label="Tags for '+esc(m.name)+'" value="'+esc((tags.find(t=>t.asset_id===m.id)||{}).tags||'')+'" placeholder="AI, Tableau, Python"><button class="button button-light">Save tags</button></form>').join('')+'</section>';
+      }
+
+      if(opsTab==='general'){
+        const projects=(await service.list('projects')).filter(p=>p.status!=='draft'&&p.visible!==false),home=await service.getSingleton('homepage')||{};
+        const preferred=['smartreco-behavioral-ai-agent','spotter-freight-rate-ml','agentcare-ai-patient-coordination','phishing-detection-mlops','qazterion-agent'];
+        const defaults=projects.slice().sort((a,b)=>{const rank=p=>{let k=preferred.findIndex(r=>String(p.github||'').includes(r));return k<0?99:k};return rank(a)-rank(b)}).slice(0,5).map(p=>p.id);
+        const selected=(home.generalProjectIds||defaults).filter(id=>projects.some(p=>p.id===id));
+        return top+'<section class="card form-card"><h2>General homepage projects</h2><p>Choose up to five projects in the order you want them displayed on the original homepage. Role pages keep their separate project assignments.</p><form id="ops-general-form"><div class="form-grid">'+Array.from({length:5},(_,i)=>'<label class="field">Position '+(i+1)+'<select name="slot'+i+'"><option value="">None</option>'+projects.map(p=>'<option value="'+escapeHtml(p.id)+'" '+(selected[i]===p.id?'selected':'')+'>'+escapeHtml(p.title)+'</option>').join('')+'</select></label>').join('')+'</div><button class="button button-primary">Save homepage selection</button></form></section>';
       }
       if(opsTab==='overrides'){
         var profiles=await service.list('profiles'),projects=await service.list('projects'),assign=await service.list('profileProjects');
@@ -719,6 +727,8 @@
     }
     pageContent.querySelectorAll('.ops-tag-form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();try{if(!a)throw new Error('Connect owner database.');var r=await a.client.from('career_media_tags').upsert({site_id:a.siteId,asset_id:f.dataset.asset,tags:f.elements.tags.value.trim()});if(r.error)throw r.error;toast('Image tags saved.');}catch(err){toast(err.message,true);}}));
     var tagSearch=pageContent.querySelector('#ops-tag-search');if(tagSearch)tagSearch.oninput=()=>pageContent.querySelectorAll('.ops-tag-form').forEach(f=>f.hidden=!(f.textContent+' '+f.elements.tags.value).toLowerCase().includes(tagSearch.value.toLowerCase()));
+
+    var general=pageContent.querySelector('#ops-general-form');if(general)general.addEventListener('submit',async e=>{e.preventDefault();try{let ids=Array.from(new FormData(general).values()).filter(Boolean);if(!ids.length)throw new Error('Choose at least one project.');if(new Set(ids).size!==ids.length)throw new Error('Each project may be selected once.');let home=await service.getSingleton('homepage')||{};await service.setSingleton('homepage',Object.assign({},home,{generalProjectIds:ids}));toast('Homepage project selection saved to draft.');}catch(err){toast(err.message,true);}});
     pageContent.querySelectorAll('.ops-override-form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();try{var profile=await service.get('profiles',f.dataset.profile),o=Object.assign({},profile.projectOverrides||{}),desc=f.elements.description.value.trim();if(desc)o[f.dataset.project]=desc;else delete o[f.dataset.project];await service.update('profiles',profile.id,{projectOverrides:o});toast('Description saved to draft.');}catch(err){toast(err.message,true);}}));
     var backup=pageContent.querySelector('#ops-backup');if(backup)backup.onclick=()=>opsExport('portfolio-private-draft.json',opsClean(service.snapshot('current')));
     pageContent.querySelectorAll('[data-ops-restore]').forEach(b=>b.onclick=()=>openConfirm('Restore archived version as draft?','The current draft will be archived. Published content remains unchanged until you publish again.',async()=>{try{var r=await a.client.rpc('restore_career_revision',{p_site_id:a.siteId,p_source:b.dataset.opsRestore});if(r.error)throw r.error;a.draftRevisionId=r.data;await a.reloadFromServer();await renderPage('operations');toast('Version restored as private draft.');}catch(err){toast(err.message,true);}},'Restore draft',false));
