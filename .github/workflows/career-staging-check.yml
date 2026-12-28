@@ -1,7 +1,7 @@
 name: Career staging browser checks
 on:
   push:
-    branches: [portfolio-career-system-staging, portfolio-career-system-phase2]
+    branches: [portfolio-career-system-staging, portfolio-career-system-phase2, portfolio-unified-layout]
   workflow_dispatch:
 permissions:
   contents: read
