@@ -9,6 +9,7 @@ await page.route('**/rest/v1/**',r=>r.fulfill({status:200,contentType:'applicati
 let rootStyle;
 for(const [route,role,first] of [['','General','smart'],['ai-engineer/','AI Engineer','smart'],['data-scientist/','Data Scientist','freight'],['data-analyst/','Data Analyst','freight']]){
  assert.equal((await page.goto(base+'/'+route)).status(),200);
+ await page.locator('#portfolio-preloader').waitFor({state:'hidden'});
  assert.equal(await page.locator('h1').innerText(),'Abdullah.');
  await page.locator('#cards .card').first().waitFor();
  assert.equal(await page.locator('.career-entry,nav[aria-label="Career pages"],.career-page,.career-card').count(),0);
@@ -17,7 +18,8 @@ for(const [route,role,first] of [['','General','smart'],['ai-engineer/','AI Engi
  assert.equal(await page.locator('a.resume').getAttribute('target'),'_blank');
  assert.equal(await page.locator('a.resume').innerText(),'View CV');
  assert.equal(await page.locator('#portfolio-preloader').isVisible(),false);
- assert.ok(await page.locator('#cards .card').count()>=3);
+ assert.equal(await page.locator('#cards .card').count(),['General','AI Engineer'].includes(role)?4:3);
+ assert.equal(await page.getByRole('heading',{name:'Qazterion',exact:true}).count(),0);
  const color=await page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--bg').trim());
  if(!rootStyle)rootStyle=color;else assert.equal(color,rootStyle,'shared dark theme');
  assert.ok(await page.locator('.face .portrait-photo').count());
@@ -43,7 +45,7 @@ await animated.waitForFunction(()=>start===0&&elapsed>=5200,{},{timeout:20000});
 assert.equal(await animated.locator('.face img').evaluate(el=>getComputedStyle(el).visibility),'visible');
 await animated.close();
 console.log('Full particle intro preserved after delayed page loading');
-await page.goto(base+'/?profile=data-science');assert.ok((await page.locator('.hero .lead').innerText()).includes('Data Scientist'));assert.equal(await page.locator('#cards .card').first().getAttribute('id'),'freight');
+await page.goto(base+'/?profile=data-science');await page.locator('#portfolio-preloader').waitFor({state:'hidden'});assert.ok((await page.locator('.hero .lead').innerText()).includes('Data Scientist'));assert.equal(await page.locator('#cards .card').first().getAttribute('id'),'freight');
 await page.goto(base+'/');for(const id of ['smart','freight','care','detect'])assert.equal(await page.locator('#'+id).count(),1);
 await page.getByRole('button',{name:'Switch to light theme'}).click();assert.ok(await page.locator('body.light').count());await page.getByRole('button',{name:'Switch to dark theme'}).click();
 await page.goto(base+'/ai-engineer/');const fixture=await page.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const a=s.collections.profiles.find(p=>p.slug==='ai-ml');s.collections.projects=[{id:'bare',title:'Minimal project',status:'published'},{id:'shots',title:'Test gallery',status:'published',screenshots:[{url:'https://example.com/image.png',alt:'Test screenshot'}]}];s.collections.profileProjects=[{profileId:a.id,projectId:'bare',visible:true},{profileId:a.id,projectId:'shots',visible:true}];a.projectOverrides={bare:'Role-specific evidence fixture'};window.renderCareerSnapshot(s,a.id);return a.id});
@@ -54,7 +56,7 @@ assert.equal(await page.locator('#cards img').count(),0);
 await page.getByRole('button',{name:'View screenshots ↗',exact:true}).click();assert.ok(await page.getByRole('dialog',{name:'Test gallery screenshots'}).isVisible());await page.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.getByRole('dialog',{name:'Test gallery screenshots'}).isVisible(),false);
 console.log('role overrides and separate screenshot dialog passed');
 const fallback=await browser.newPage();await fallback.route('**/rest/v1/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));await fallback.route('**/storage/v1/object/sign/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}'}));
-await fallback.goto(base+'/ai-engineer/');await fallback.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const a=s.collections.profiles.find(p=>p.slug==='ai-ml');s.__remote=true;s.singletons.resume.roles={'ai-ml':{assetId:'cv1'}};s.collections.media=[{id:'cv1',role:'resume',itemId:a.id,storagePath:'test/role.pdf'}];localStorage.setItem('career-public-snapshot-v1',JSON.stringify(s));});await fallback.goto(base+'/ai-engineer/?cv=1');await fallback.getByRole('link',{name:'Open general CV ↗'}).waitFor();await fallback.close();
+await fallback.goto(base+'/ai-engineer/');await fallback.evaluate(()=>{const s=JSON.parse(JSON.stringify(window.PORTFOLIO_INITIAL_DATA));const a=s.collections.profiles.find(p=>p.slug==='ai-ml');s.__remote=true;s.singletons.resume.roles={'ai-ml':{assetId:'cv1'}};s.collections.media=[{id:'cv1',role:'resume',itemId:a.id,storagePath:'test/role.pdf'}];localStorage.setItem('career-public-snapshot-v2',JSON.stringify(s));});await fallback.goto(base+'/ai-engineer/?cv=1');await fallback.getByRole('link',{name:'Open general CV ↗'}).waitFor();await fallback.close();
 await page.goto(base+'/admin/');await page.locator('#auth-gate').waitFor({state:'visible'});await page.route('**/supabase-config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.PORTFOLIO_SUPABASE_CONFIG={url:"",publishableKey:""};'}));await page.reload();await page.locator('#auth-gate').waitFor({state:'hidden'});
 await page.getByRole('button',{name:'Website Preview'}).click();await page.locator('#website-preview-frame').waitFor();await page.frameLocator('#website-preview-frame').locator('h1').waitFor();assert.equal(await page.frameLocator('#website-preview-frame').locator('h1').innerText(),'Abdullah.');console.log('shared template inside admin preview passed');
 await page.getByRole('button',{name:'Resume Manager'}).click();await page.locator('.role-cv-input').first().setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n% test fixture only')});await page.getByText('sample.pdf',{exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Preview PDF',exact:true}).getAttribute('target'),'_blank');

@@ -63,24 +63,6 @@ window.PORTFOLIO_INITIAL_DATA = {
         "screenshots": []
       },
       {
-        "id": "qazterion",
-        "title": "Qazterion",
-        "category": "Autonomous coding agent",
-        "description": "A terminal-based AI coding agent that plans work, edits a codebase, runs tests, repairs failures, and commits verified changes.",
-        "details": "Routes across providers and keys with automatic failover. Supports encrypted at-rest key storage with Windows DPAPI and Unix Fernet. Continuous integration covers Windows and Ubuntu.",
-        "technologies": [
-          "Python",
-          "Multi-provider routing",
-          "DPAPI and Fernet",
-          "CI"
-        ],
-        "github": "https://github.com/Abdullah-qazi-1/qazterion-agent.git",
-        "demo": "",
-        "status": "published",
-        "cover": null,
-        "screenshots": []
-      },
-      {
         "id": "freight",
         "title": "Freight rate prediction",
         "category": "Regression and model evaluation",
@@ -155,14 +137,6 @@ window.PORTFOLIO_INITIAL_DATA = {
         "projectId": "phishing",
         "order": 2,
         "presentation": "featured",
-        "visible": true
-      },
-      {
-        "id": "ai-ml-engineer-qazterion",
-        "profileId": "ai-ml-engineer",
-        "projectId": "qazterion",
-        "order": 3,
-        "presentation": "extra",
         "visible": true
       },
       {
