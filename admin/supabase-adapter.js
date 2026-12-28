@@ -221,7 +221,10 @@
   SupabasePortfolioAdapter.prototype.workflowStatus = function () {
     var current = JSON.stringify({ collections: this.collections, singletons: this.singletons });
     var published = JSON.stringify(this.publishedSnapshot || {});
-    return { unsaved: this.dirty, draft: current !== published, changed: current !== published };
+    var collections = this.collections || {};
+    var hasContent = Object.keys(collections).some(function(k){return Array.isArray(collections[k]) && k !== 'media' && collections[k].length > 0;});
+    var changed = this.publishedRevisionId ? current !== published : hasContent;
+    return { unsaved: this.dirty, draft: changed, changed: changed, canDiscard: Boolean(this.publishedRevisionId) };
   };
 
   SupabasePortfolioAdapter.prototype.saveDraft = async function () {
@@ -321,21 +324,7 @@
 
     // Media linking for supported roles
     // Project cover and screenshots
-    if (collection === 'projects') {
-      // Cover image
-      if (created.cover && created.cover.mediaId) {
-        await linkRevisionMedia(created.cover.mediaId, 'project_cover', itemId);
-      }
-      // Screenshots (array of objects with mediaId)
-      if (Array.isArray(created.screenshots)) {
-        for (let i = 0; i < created.screenshots.length; i++) {
-          const shot = created.screenshots[i];
-          if (shot.mediaId) {
-            await linkRevisionMedia(shot.mediaId, 'project_screenshot', itemId, i);
-          }
-        }
-      }
-    }
+    if (collection === 'projects') await this._syncProjectMedia(created);
     // Certification credential asset
     if (collection === 'certifications') {
       if (created.credentialAsset && created.credentialAsset.mediaId) {
@@ -350,6 +339,27 @@
     }
     // Resume asset (singleton) handled elsewhere
     return created;
+  };
+
+  // Link existing project media to the draft revision. Historical/published references remain intact.
+  SupabasePortfolioAdapter.prototype._syncProjectMedia = async function(project) {
+    var wanted = [];
+    if (project.cover && project.cover.mediaId) wanted.push({assetId:project.cover.mediaId,role:'project_cover',order:0,alt:project.title+' cover'});
+    (project.screenshots || []).forEach(function(shot,index){if(shot.mediaId)wanted.push({assetId:shot.mediaId,role:'project_screenshot',order:index,alt:shot.name||project.title+' screenshot'});});
+    var result = await this.client.from('revision_media').select('id,asset_id,role,sort_order').eq('site_id',this.siteId).eq('revision_id',this.draftRevisionId).eq('item_id',project.id).in('role',['project_cover','project_screenshot']);
+    if(result.error)throw result.error;
+    var existing=result.data||[], keep=new Set();
+    for(var i=0;i<wanted.length;i++){
+      var w=wanted[i], found=existing.find(function(row){return row.asset_id===w.assetId&&row.role===w.role&&!keep.has(row.id);});
+      if(found){
+        if(found.sort_order!==w.order){var up=await this.client.from('revision_media').update({sort_order:w.order,alt_text:w.alt}).eq('id',found.id).eq('revision_id',this.draftRevisionId);if(up.error)throw up.error;}
+        keep.add(found.id);
+      }else{
+        var ins=await this._linkRevisionMedia(w.assetId,w.role,project.id,w.order,w.alt);keep.add(ins.data.id);
+      }
+    }
+    var obsolete=existing.filter(function(row){return !keep.has(row.id)}).map(function(row){return row.id});
+    if(obsolete.length){var del=await this.client.from('revision_media').delete().eq('site_id',this.siteId).eq('revision_id',this.draftRevisionId).in('id',obsolete);if(del.error)throw del.error;}
   };
 
   SupabasePortfolioAdapter.prototype.update = async function (collection, id, changes) {
@@ -377,6 +387,7 @@
       slug: existing.slug || null, sort_order: existing.order || 0, visible: existing.visible !== false, payload: payload
     }).eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('item_id', id);
     if (cir.error) throw cir.error;
+    if (collection === 'projects' && ('cover' in changes || 'screenshots' in changes)) await this._syncProjectMedia(existing);
     this.history.unshift({ title: existing.title || existing.name || 'Content', collection: collection, action: 'Updated', at: Date.now() });
     return existing;
   };
@@ -452,6 +463,30 @@ SupabasePortfolioAdapter.prototype._linkRevisionMedia = async function (assetId,
     if (res.error) throw res.error;
     this.history.unshift({ title: key, collection: key, action: 'Updated', at: Date.now() });
     return value;
+  };
+
+  // Store a role PDF as a private asset referenced only by the current draft.
+  SupabasePortfolioAdapter.prototype.setRoleResume = async function (profile, file) {
+    if (!profile || !profile.id || !profile.slug) throw new Error('Choose a career page first.');
+    var previous = clone(this.singletons.resume || {});
+    var old = (previous.roles || {})[profile.slug];
+    var asset = (await this.addMedia([file]))[0];
+    var ref = await this._linkRevisionMedia(asset.id, 'resume', profile.id, 0, profile.name + ' résumé');
+    var next = clone(previous);
+    next.roles = next.roles || {};
+    next.roles[profile.slug] = { assetId: asset.id, fileName: asset.name, updatedAt: new Date().toISOString() };
+    try { await this.setSingleton('resume', next); }
+    catch (error) {
+      this.singletons.resume = previous;
+      await this.client.from('revision_media').delete().eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('id', ref.data.id);
+      throw error;
+    }
+    // Remove old draft reference, not the prior published asset or historical revision.
+    if (old && old.assetId) {
+      var removal = await this.client.from('revision_media').delete().eq('site_id', this.siteId).eq('revision_id', this.draftRevisionId).eq('item_id', profile.id).eq('role','resume').eq('asset_id',old.assetId);
+      if (removal.error) throw new Error('CV saved to draft; previous draft asset could not be unlinked. Review before publishing.');
+    }
+    return asset;
   };
 
   SupabasePortfolioAdapter.prototype.recent = async function () { return this.history.slice(0, 8); };
