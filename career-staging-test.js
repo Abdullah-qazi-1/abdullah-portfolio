@@ -15,6 +15,8 @@ for(const [route,role,first] of [['','General','smart'],['ai-engineer/','AI Engi
  assert.equal(await page.getByRole('link',{name:'Main portfolio ↗'}).count(),0);
  assert.equal(await page.locator('#cards .card').first().getAttribute('id'),first);
  assert.equal(await page.locator('a.resume').getAttribute('target'),'_blank');
+ assert.equal(await page.locator('a.resume').innerText(),'View CV');
+ assert.equal(await page.locator('#portfolio-preloader').isVisible(),false);
  assert.ok(await page.locator('#cards .card').count()>=3);
  const color=await page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--bg').trim());
  if(!rootStyle)rootStyle=color;else assert.equal(color,rootStyle,'shared dark theme');
@@ -26,6 +28,21 @@ for(const [route,role,first] of [['','General','smart'],['ai-engineer/','AI Engi
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'mobile overflow '+route);await page.setViewportSize({width:1280,height:900});
  console.log('shared UI route passed',role,'cards',await page.locator('#cards .card').count());
 }
+// A deliberately delayed CMS response must not consume the portrait intro.
+const animated=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'no-preference'});
+let unblock;const held=new Promise(r=>unblock=r);
+await animated.route('**/rest/v1/**',async r=>{await held;await r.fulfill({status:200,contentType:'application/json',body:'[]'})});
+await animated.goto(base+'/',{waitUntil:'domcontentloaded'});
+assert.equal(await animated.locator('#portfolio-preloader').isVisible(),true);
+assert.equal(await animated.evaluate(()=>start),0,'portrait animation must wait for the reveal');
+unblock();
+await animated.locator('#portfolio-preloader').waitFor({state:'hidden'});
+await animated.waitForFunction(()=>start>0&&points.length>0,{},{timeout:3000});
+assert.ok(await animated.evaluate(()=>elapsed<1800),'particle animation starts after preloader');
+await animated.waitForFunction(()=>start===0&&elapsed>=5200,{},{timeout:20000});
+assert.equal(await animated.locator('.face img').evaluate(el=>getComputedStyle(el).visibility),'visible');
+await animated.close();
+console.log('Full particle intro preserved after delayed page loading');
 await page.goto(base+'/?profile=data-science');assert.ok((await page.locator('.hero .lead').innerText()).includes('Data Scientist'));assert.equal(await page.locator('#cards .card').first().getAttribute('id'),'freight');
 await page.goto(base+'/');for(const id of ['smart','freight','care','detect'])assert.equal(await page.locator('#'+id).count(),1);
 await page.getByRole('button',{name:'Switch to light theme'}).click();assert.ok(await page.locator('body.light').count());await page.getByRole('button',{name:'Switch to dark theme'}).click();
