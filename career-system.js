@@ -16,7 +16,7 @@ function link(t,url,cls){const u=safeLink(url);if(!u)return null;const n=text('a
 function add(parent,child){if(child)parent.append(child)}
 function make(tag,cls){const n=document.createElement(tag);if(cls)n.className=cls;return n}
 function chooseProfile(snapshot,id){const profiles=snapshot.collections.profiles||[];return profiles.find(p=>p.id===id)||profiles.find(p=>p.slug===id)||profiles.find(p=>p.slug===requested())||profiles.find(p=>p.id===snapshot.singletons?.homepage?.activeProfileId)||profiles[0]}
-function assigned(snapshot,profile){const c=snapshot.collections;if(!profile)return [];return (c.profileProjects||[]).filter(a=>a.profileId===profile.id&&a.visible!==false).sort((a,b)=>(a.order||0)-(b.order||0)).map(a=>{const p=(c.projects||[]).find(x=>x.id===a.projectId&&x.status!=='draft');return p?{...p,description:a.description||p.description}:null}).filter(Boolean)}
+function assigned(snapshot,profile){const c=snapshot.collections;if(!profile)return [];return (c.profileProjects||[]).filter(a=>a.profileId===profile.id&&a.visible!==false).sort((a,b)=>(a.order||0)-(b.order||0)).map(a=>{const p=(c.projects||[]).find(x=>x.id===a.projectId&&x.status!=='draft');return p?{...p,description:profile.projectOverrides?.[p.id]||p.description}:null}).filter(Boolean)}
 async function signAsset(path){if(!config?.url||!config?.publishableKey||typeof path!=='string')throw new Error('Asset unavailable');const endpoint=config.url.replace(/\/$/,'')+'/storage/v1/object/sign/'+encodeURIComponent(config.bucket||'portfolio-assets')+'/'+path.split('/').map(encodeURIComponent).join('/');const r=await fetch(endpoint,{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});if(!r.ok)throw new Error('File unavailable');const j=await r.json(), raw=j.signedURL||j.signedUrl;if(!raw)throw new Error('No file URL');const full=raw.startsWith('https://')?raw:config.url.replace(/\/$/,'')+'/storage/v1'+raw;const safe=safeLink(full);if(!safe||new URL(safe).origin!==new URL(config.url).origin)throw new Error('Unexpected file URL');return safe}
 function card(p){const article=make('article','career-card');const repo=String(p.github||'');const legacy=repo.includes('smartreco-behavioral-ai-agent')?'smart':repo.includes('spotter-freight-rate-ml')?'freight':repo.includes('agentcare-ai-patient-coordination')?'care':repo.includes('phishing-detection-mlops')||repo.includes('End-to-End-Mloops-Project')?'detect':null;if(legacy)article.id=legacy;const cover=p.cover?.url&&safeLink(p.cover.url), storagePath=p.cover?.storagePath;if(cover||storagePath){const img=make('img','career-cover');img.alt=p.cover.alt||p.title+' cover';img.loading='lazy';img.addEventListener('error',()=>{img.hidden=true});img.hidden=!cover;if(cover)img.src=cover;else signAsset(storagePath).then(url=>{img.src=url;img.hidden=false}).catch(()=>{});article.append(img)}
 if(p.category)article.append(text('div',p.category,'career-kicker'));article.append(text('h3',p.title));if(p.description)article.append(text('p',p.description));if(p.award)article.append(text('p',p.award,'career-kicker'));
@@ -59,6 +59,25 @@ async function loadPublished(){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);
  try{const all=Object.fromEntries(await Promise.all(Object.entries(paths).map(async ([k,v])=>{const resp=await fetch(config.url.replace(/\/$/,'')+'/rest/v1/portfolio_public_'+v+'?select=*',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey},signal:ctrl.signal});if(!resp.ok)throw new Error('Public snapshot unavailable');const rows=await resp.json();if(!Array.isArray(rows))throw new Error('Invalid data');return [k,rows]})));let snapshot=publicSnapshot(all);if(snapshot){try{localStorage.setItem('career-public-snapshot-v1',JSON.stringify(snapshot))}catch(_){}render(snapshot)}}catch(err){/* keep the bundled static or cached published snapshot; nothing is cleared */}finally{clearTimeout(timer)}
 }
+
+function initAnalytics(){
+ if(!config?.url||!config?.publishableKey||cvRequest||new URLSearchParams(location.search).has('portfolio-preview'))return;
+ const footer=document.querySelector('footer')||document.body;const notice=make('p');notice.style.fontSize='0.8rem';
+ const privacy=text('span','Anonymous page and link counts, approximate screen size and referral category only. No cookies, identity, exact location or IP stored in our analytics. ');
+ const opt=text('button','Opt out of analytics');opt.type='button';opt.style.cursor='pointer';
+ let disabled=false;try{disabled=localStorage.getItem('career-analytics-optout')==='1'}catch(_){disabled=true}
+ if(disabled)opt.textContent='Enable anonymous analytics';
+ opt.onclick=()=>{disabled=!disabled;try{localStorage.setItem('career-analytics-optout',disabled?'1':'0')}catch(_){disabled=true}opt.textContent=disabled?'Enable anonymous analytics':'Opt out of analytics';};
+ notice.append(privacy,opt);footer.append(notice);
+ let page=routes[requested()]||'home',source='direct';
+ try{if(document.referrer){const host=new URL(document.referrer).hostname;source=/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(host)?'search':/(^|\.)(linkedin\.com|facebook\.com|instagram\.com|x\.com|twitter\.com)$/.test(host)?'social':'other';}}catch(_){source='other'}
+ function record(event,key){if(disabled||navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true)return;const dedupe='career-metric:'+page+':'+key;try{if(sessionStorage.getItem(dedupe))return;sessionStorage.setItem(dedupe,'1')}catch(_){return}
+  fetch(config.url.replace(/\/$/,'')+'/rest/v1/rpc/record_career_metric',{method:'POST',keepalive:true,headers:{apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({p_slug:config.siteSlug,p_page:page,p_event:event,p_device:matchMedia('(max-width: 767px)').matches?'small-screen':'large-screen',p_source:source})}).catch(()=>{});
+ }
+ record('page_view','view');
+ document.addEventListener('click',e=>{const a=e.target.closest?.('a');if(!a)return;if(/\bCV\b|résumé|resume/i.test(a.textContent))record('cv_click','cv');else if(a.closest('.career-card')&&/Source code|Watch demo/.test(a.textContent))record('project_click','project:'+a.href);});
+}
+initAnalytics();
 if(!new URLSearchParams(location.search).has('portfolio-preview')){
  try{const cached=JSON.parse(localStorage.getItem('career-public-snapshot-v1')||'null');if(cached?.__remote)render(cached)}catch(_){}
  if(window.PORTFOLIO_INITIAL_DATA && isRole && !container.querySelector('.career-hero'))render(window.PORTFOLIO_INITIAL_DATA);
